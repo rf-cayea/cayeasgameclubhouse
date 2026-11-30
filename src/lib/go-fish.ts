@@ -13,7 +13,7 @@ export interface FishState {
 }
 
 export const fishRank = (card: string) => card.slice(0, -1);
-const rankNames: Record<string, string> = { A: 'Aces', K: 'Kings', Q: 'Queens', J: 'Jacks', '6': 'Sixes' };
+const rankNames: Record<string, string> = { A: 'Aces', K: 'Kings', Q: 'Queens', J: 'Jacks', T: 'Tens', '10': 'Tens', '6': 'Sixes' };
 export const fishRankName = (rank: string) => rankNames[rank] ?? `${rank}s`;
 export const FISH_SUITS = [
   { code: 'C', name: 'clubs', mark: '♣' }, { code: 'D', name: 'diamonds', mark: '♦' },

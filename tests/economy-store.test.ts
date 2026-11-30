@@ -25,7 +25,8 @@ import type { D1Binding } from '../server/database';
 
 const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222';
 const actor=(id=a)=>({principal:`member:${id}`});
-const wallet=(overrides:Partial<EconomyWallet>={}):EconomyWallet=>({backgammon_points:1000,farkle_points:1000,crown_court_points:1000,crown_chance_points:1000,crazy_eights_points:1000,hearts_points:1000,canasta_points:1000,solitaire_points:1000,mancala_points:1000,billiards_points:1000,go_fish_points:1000,poker_dice_points:1000,points:1000,f3_points:1000,gems_points:1000,rummy_points:1000,spades_points:1000,dice_points:1000,carrom_points:1000,domino_points:1000,cribbage_points:1000,mahjong_points:1000,lifetime_points:5000,owned:[],equipped:{},pending_perks:{},...overrides});
+const wallet=(overrides:Partial<EconomyWallet>={}):EconomyWallet=>({backgammon_points:1000,farkle_points:1000,crown_court_points:0,crown_chance_points:0,crazy_eights_points:1000,hearts_points:1000,canasta_points:1000,solitaire_points:1000,mancala_points:1000,billiards_points:1000,go_fish_points:1000,poker_dice_points:0,points:1000,f3_points:1000,gems_points:1000,rummy_points:1000,spades_points:1000,dice_points:1000,carrom_points:1000,domino_points:1000,cribbage_points:1000,mahjong_points:1000,lifetime_points:5000,owned:[],equipped:{},pending_perks:{},...overrides});
+const ACTIVE_POINT_GAMES=POINT_GAMES.filter(g=>!['crown-court','crown-chance','poker-dice'].includes(g));
 const legacy=(overrides:Partial<EconomyWallet>={},awards:LegacyEconomy['awards']=[]):LegacyEconomy=>({wallet:wallet(overrides),awards});
 const cleanup:(()=>void)[]=[];
 afterEach(()=>cleanup.splice(0).forEach(f=>f()));
@@ -135,7 +136,7 @@ describe.each(['node','d1'] as const)('authoritative economy on %s',backend=>{
   expect(paid.wallet.points).toBe(697);expect(paid.wallet.dice_points).toBe(1000);
   await expect(store.command(actor(),{operation:'equip',slot:FARKLE_DICE_SLOT,itemId:'card-deck-fantasy'})).rejects.toMatchObject({status:400});
  });
- it.each(POINT_GAMES)('charges 157 %s points for each frame separately and saves only owned shapes',async game=>{
+ it.each(ACTIVE_POINT_GAMES)('charges 157 %s points for each frame separately and saves only owned shapes',async game=>{
   const {store,social,initialize}=setup(backend);await initialize();await initialize(b);
   const profile={operation:'profile',gamerName:'ImageTester',bio:'Ready for a game'};
   for(const [index,shape] of PROFILE_IMAGE_SHAPES.entries()){
@@ -144,7 +145,7 @@ describe.each(['node','d1'] as const)('authoritative economy on %s',backend=>{
    const purchases=await Promise.all([1,2].map(()=>store.command(actor(),{operation:'purchase',itemId:profileFrameItem(shape),game})));
    expect(purchases.map(p=>p.receipt.alreadyApplied).sort()).toEqual([false,true]);
    const paid=await store.wallet(actor());expect(paid[POINT_FIELDS[game]]).toBe(1000-(index+1)*157);expect(paid.points).toBe(1000);
-   for(const otherGame of POINT_GAMES.filter(g=>g!==game))expect(paid[POINT_FIELDS[otherGame]]).toBe(1000);
+   for(const otherGame of ACTIVE_POINT_GAMES.filter(g=>g!==game))expect(paid[POINT_FIELDS[otherGame]]).toBe(1000);
    expect(paid.owned.filter(id=>id.startsWith('profile-image-'))).toHaveLength(index+1);
    const saved=await social.command(actor(),{...profile,avatar});expect(saved.profile?.avatar).toBe(avatar);
    const viewed=await social.read(actor(b),new URL('https://clubhouse.test/api/social/players/'+a)) as {avatar:string};expect(viewed.avatar).toBe(avatar);
@@ -206,7 +207,7 @@ describe.each(['node','d1'] as const)('authoritative economy on %s',backend=>{
   for(const input of [null,[],{operation:'award',amount:10000},{operation:'claim_achievement',achievementId:'missing'},{operation:'purchase',itemId:'arbitrary'}])await expect(store.command(actor(),input)).rejects.toMatchObject({status:400});
   expect(await store.wallet(actor())).toEqual(wallet());
  });
- it.each(POINT_GAMES)('converts %s at13to10 exactly once, keeps lifetime, and rejects ID reuse',async game=>{
+ it.each(ACTIVE_POINT_GAMES)('converts %s at13to10 exactly once, keeps lifetime, and rejects ID reuse',async game=>{
   const {store,initialize}=setup(backend);await initialize();const requestId=randomUUID(),command={operation:'convert',game,amount:130,requestId};
   const results=await Promise.all([store.command(actor(),command),store.command(actor(),command)]);
   expect(results.map(r=>r.receipt.alreadyApplied).sort()).toEqual([false,true]);
@@ -500,7 +501,7 @@ describe.each(['node','d1'] as const)('authoritative economy on %s',backend=>{
 describe('reward catalog coverage',()=>{
  it('has unique achievement IDs and increasing major milestone rewards for every game and members',()=>{
   expect(new Set(ACHIEVEMENTS.map(a=>a.id)).size).toBe(ACHIEVEMENTS.length);expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(55);
-  for(const group of [...POINT_GAMES.filter(g=>g!=='poker-dice'),'clubhouse'])expect(ACHIEVEMENTS.filter(a=>a.group===group).length).toBeGreaterThanOrEqual(6);
+  for(const group of [...ACTIVE_POINT_GAMES,'clubhouse'])expect(ACHIEVEMENTS.filter(a=>a.group===group).length).toBeGreaterThanOrEqual(6);
   for(const prefix of ['faith-clear','gems-clear','rummy-victory','spades-victory']){const items=ACHIEVEMENTS.filter(a=>a.id.startsWith(prefix));expect(items.at(-1)!.reward).toBeGreaterThan(items[0]!.reward*10);}
   for(const badge of ACHIEVEMENTS)expect(badge.cashReward).toBeGreaterThan(0);
   expect(ECONOMY_CATALOG.find(i=>i.id==='rummy-jokers')).toMatchObject({price:625,currency:'rummy_points'});

@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CardArtwork } from './CardArtwork';
 import { FISH_SUITS, fishRank, fishRankName, fishSuitName, type FishRequest } from '@/lib/go-fish';
+import { fishNoticeKey } from '@/lib/go-fish-presentation';
 import { playGameCue } from '@/lib/game-cues';
 import type { SpadesDeck } from '@/lib/spades-cosmetics';
 import type { FishRoom } from '../../server/go-fish-rooms';
@@ -66,6 +67,8 @@ export function GoFishTable({ room, deck, busy, points, move }: {
   const opponent = room.computer ? 'Computer' : `Player ${otherSeat + 1}`;
   const myTurn = !state.finished && !state.request && state.turn === seat;
   const [askRank, setAskRank] = useState('');
+  const lastNotice = useRef<string | null>(null);
+  const noticeKey = fishNoticeKey(room.code, room.revision, state, seat);
   const [celebration, setCelebration] = useState<number | null>(null);
   useEffect(() => {
     if (celebration === null) return;
@@ -73,11 +76,16 @@ export function GoFishTable({ room, deck, busy, points, move }: {
     return () => window.clearTimeout(timer);
   }, [celebration]);
 
+  useEffect(() => {
+    if (!noticeKey || lastNotice.current === noticeKey) return;
+    lastNotice.current = noticeKey;
+    playGameCue('fish');
+    setCelebration(Date.now());
+  }, [noticeKey]);
+
   async function goFish(op: 'go-fish' | 'draw') {
-    if (await move({ op })) {
-      playGameCue('fish');
-      setCelebration(Date.now());
-    }
+    setCelebration(null);
+    await move({ op });
   }
 
   const request = state.request;

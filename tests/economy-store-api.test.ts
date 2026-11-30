@@ -30,7 +30,7 @@ describe('shared earned-points storefront', () => {
     await expect(purchaseSpadesPartnerships('original-member')).rejects.toThrow('could not be confirmed');
   });
   it('returns the complete confirmed wallet and requires the exact equipped item and slot', async () => {
-    const wallet = { points: 500, f3_points: 100, gems_points: 100, rummy_points: 100, spades_points: 100,dice_points:0,carrom_points:0,domino_points:0, cribbage_points:0,mahjong_points:0,lifetime_points: 1000, owned: [], equipped: { spades_deck: 'spades-deck-classic' }, pending_perks: {} };
+    const wallet = { backgammon_points:0,farkle_points:0,crown_court_points:0,crown_chance_points:0,crazy_eights_points:0,hearts_points:0,canasta_points:0,solitaire_points:0,mancala_points:0,billiards_points:0,go_fish_points:0,poker_dice_points:0,points: 500, f3_points: 100, gems_points: 100, rummy_points: 100, spades_points: 100,dice_points:0,carrom_points:0,domino_points:0, cribbage_points:0,mahjong_points:0,lifetime_points: 1000, owned: [], equipped: { spades_deck: 'spades-deck-classic' }, pending_perks: {} };
     mocks.request.mockResolvedValue({ ok: true, receipt: { type: 'equip', itemId: 'spades-deck-classic' }, wallet });
     await expect(equipStoreItem('spades_deck', 'spades-deck-classic', 'member-a')).resolves.toEqual({ item_id: 'spades-deck-classic', slot: 'spades_deck', wallet });
     await expect(equipStoreItem('spades_table', 'spades-deck-classic', 'member-a')).rejects.toThrow('could not be confirmed');
