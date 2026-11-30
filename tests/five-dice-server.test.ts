@@ -168,7 +168,7 @@ describe.each(['node','d1'] as const)('authoritative Quintsee rooms on %s',kind=
     expect(evidence).toBeTruthy();const match=JSON.parse(String(evidence.payload));expect(fiveDiceWinner(match)).toBe(ids[0]);
     expect(match.players.map((player:{user_id:string})=>player.user_id)).toEqual(ids);
     for(const actor of actors){const visible=await store().get(view.code,actor.principal,actor.owned);expect(visible.state!.cards).toEqual(result.state!.cards);}
-    expect((await store().get(view.code,actors[0]!.principal,actors[0]!.owned)).reward).toMatchObject({status:'pending',amount:50});
+    expect((await store().get(view.code,actors[0]!.principal,actors[0]!.owned)).reward).toMatchObject({status:'pending',amount:85});
     expect((await store().get(view.code,actors[1]!.principal,actors[1]!.owned)).reward.status).toBe('ineligible');
   });
   it('does not create reward evidence for tied or guest online games',async()=>{

@@ -1,17 +1,22 @@
+import {MANCALA_COLLECTIBLES} from './mancala-designs';
+import {MAHJONG_SETS} from './mahjong-designs';
+import {CRIB_SETS} from './cribbage-designs';
 import { POKER_DICE_SETS, POKER_DICE_SLOT } from './poker-dice-sets';
 import {CARROM_COLLECTIBLES,CARROM_BOARD_SLOT} from './carrom-sets';
 import {BG_COLLECTIBLES} from './backgammon-sets';
 import {D6_DICE_SETS} from './d6-dice';
 import {DOMINO_SKINS} from './dominoes-skins';
-import {SHARED_DECKS} from './playing-decks';
-export type RewardCrateCollection='dice'|'dominoes'|'cards'|'backgammon'|'carrom'|'poker';
-export const REWARD_CRATE_POOLS={poker:POKER_DICE_SETS,backgammon:BG_COLLECTIBLES,dice:D6_DICE_SETS,dominoes:DOMINO_SKINS,cards:SHARED_DECKS,carrom:CARROM_COLLECTIBLES};
-export const REWARD_CRATE_META={
+import {SHARED_DECKS,CROSS_GAME_DECKS} from './playing-decks';
+import {POOL_TABLES,POOL_CUES} from './billiards-designs';
+export type RewardCrateCollection='go-fish'|'canasta'|'solitaire'|'mancala'|'mahjong'|'cribbage'|'billiards'|'dice'|'dominoes'|'cards'|'backgammon'|'carrom'|'poker';
+export const REWARD_CRATE_POOLS={'go-fish':SHARED_DECKS,canasta:SHARED_DECKS,mancala:MANCALA_COLLECTIBLES,mahjong:MAHJONG_SETS,cribbage:[...CRIB_SETS,...SHARED_DECKS],billiards:[...POOL_TABLES,...POOL_CUES],poker:[...POKER_DICE_SETS,...CROSS_GAME_DECKS],backgammon:[...BG_COLLECTIBLES,...CROSS_GAME_DECKS],dice:[...D6_DICE_SETS,...CROSS_GAME_DECKS],dominoes:[...DOMINO_SKINS,...CROSS_GAME_DECKS],solitaire:SHARED_DECKS,cards:SHARED_DECKS,carrom:[...CARROM_COLLECTIBLES,...CROSS_GAME_DECKS]};
+export const ACTIVE_REWARD_CRATE_COLLECTIONS = (Object.keys(REWARD_CRATE_POOLS) as RewardCrateCollection[]).filter(collection => collection !== 'poker');
+export const REWARD_CRATE_META={'go-fish':{name:'Go Fish',games:'Go Fish',item:'shared poker deck',included:'Clubhouse Heritage',slot:'spades_deck',earned:'go-fish-crate-earned:',opened:'go-fish-crate-open:'},canasta:{name:'Canasta',games:'Two-player + four-player partnership Canasta',item:'shared poker deck',included:'Clubhouse Heritage',slot:'spades_deck',earned:'canasta-crate-earned:',opened:'canasta-crate-open:'},solitaire:{name:'Solitaire poker-deck',games:'Klondike + FreeCell + Pyramid + TriPeaks',item:'shared poker deck',included:'Clubhouse Heritage',slot:'spades_deck',earned:'solitaire-crate-earned:',opened:'solitaire-crate-open:'},mancala:{name:'Mancala',games:'Classic Kalah + Deep Kalah + Avalanche',item:'board or gem and marble set',included:'Carved Walnut and River Glass',slot:'mancala_pieces',earned:'mancala-crate-earned:',opened:'mancala-crate-open:'},mahjong:{name:'Mahjong',games:'Mahjong Solitaire',item:'portrait tile set',included:'Ivory Chinese',slot:'mahjong_tiles',earned:'mahjong-crate-earned:',opened:'mahjong-crate-open:'},cribbage:{name:'Cribbage',games:'Two- and three-player Cribbage',item:'matching board-and-peg set or shared poker deck',included:'Patriot Walnut · red, white and blue',slot:'cribbage_set',earned:'cribbage-crate-earned:',opened:'cribbage-crate-open:'},billiards:{name:'Billiards',games:'8-Ball + 9-Ball + 10-Ball',item:'table or cue',included:'Classic Walnut and Maple',slot:'billiards_table',earned:'billiards-crate-earned:',opened:'billiards-crate-open:'},
  poker:{name:'Poker dice',games:'Crown & Court + Crown & Chance',item:'poker dice set',included:'Ivory Club',slot:POKER_DICE_SLOT,earned:'poker-crate-earned:',opened:'poker-crate-open:'},
- carrom:{name:'Carrom',games:'Carrom + Disc Pool',item:'board, puck set or striker',included:'Classic Maple, Pucks and Jade Striker',slot:CARROM_BOARD_SLOT,earned:'carrom-crate-earned:',opened:'carrom-crate-open:'},
+ carrom:{name:'Carrom',games:'Carrom + Disc Pool',item:'board, puck set or striker (including the eight Heritage collections)',included:'Classic Maple, Pucks and Jade Striker',slot:CARROM_BOARD_SLOT,earned:'carrom-crate-earned:',opened:'carrom-crate-open:'},
  backgammon:{name:'Backgammon',games:'Backgammon + Nackgammon',item:'board or checker set',included:'Clubhouse Walnut and Classic Brass & Ivory',slot:'bg_board',earned:'backgammon-crate-earned:',opened:'backgammon-crate-open:'},
  dice:{name:'Dice',games:'Quintsee + Farkle',item:'D6 set',included:'Classic Ivory',slot:'d6_dice',earned:'dice-crate-earned:',opened:'dice-crate-open:'},
  dominoes:{name:'Dominoes',games:'Draw, Block + Muggins',item:'domino set',included:'Ivory dots and colored numbers',slot:'domino_skin',earned:'domino-crate-earned:',opened:'domino-crate-open:'},
- cards:{name:'Card-deck',games:'Rummy+ + Spades',item:'card deck',included:'Starter card decks',slot:'spades_deck',earned:'card-crate-earned:',opened:'card-crate-open:'},
+ cards:{name:'Card-deck',games:'Rummy+ + Spades + Crazy 8’s + Hearts',item:'card deck',included:'Starter card decks',slot:'spades_deck',earned:'card-crate-earned:',opened:'card-crate-open:'},
 } as const;
-export function crateCollectionForGame(game:string):RewardCrateCollection|undefined {return game==='crown-court'||game==='crown-chance'?'poker':game==='carrom'?'carrom':game==='backgammon'?'backgammon':game==='five-dice'||game==='farkle'?'dice':game==='dominoes'?'dominoes':game==='rummy'||game==='spades'?'cards':undefined;}
+export function crateCollectionForGame(game:string):RewardCrateCollection|undefined {return game==='go-fish'?'go-fish':game==='canasta'?'canasta':game==='solitaire'?'solitaire':game==='mancala'?'mancala':game==='mahjong'?'mahjong':game==='cribbage'?'cribbage':game==='billiards'?'billiards':game==='crown-court'||game==='crown-chance'?'poker':game==='carrom'?'carrom':game==='backgammon'?'backgammon':game==='five-dice'||game==='farkle'?'dice':game==='dominoes'?'dominoes':game==='rummy'||game==='spades'||game==='crazy-eights'||game==='hearts'?'cards':undefined;}

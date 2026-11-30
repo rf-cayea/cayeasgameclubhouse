@@ -38,7 +38,7 @@ describe('Faith 3 skin commerce through the member economy', () => {
   });
   it('checks the server equipment slot and wallet, including restoring the free default', async () => {
     for (const id of [CLASSIC_FAITH_SKIN, FAITH_SKINS[2].id]) {
-      const wallet = { points: 500, f3_points: 10, gems_points: 10, rummy_points: 10, spades_points: 10,dice_points:0,domino_points:0, lifetime_points: 1000, owned: id === CLASSIC_FAITH_SKIN ? [] : [id], equipped: { faith3_skin: id }, pending_perks: {} };
+      const wallet = { points: 500, f3_points: 10, gems_points: 10, rummy_points: 10, spades_points: 10,dice_points:0,carrom_points:0,domino_points:0, cribbage_points:0,mahjong_points:0,lifetime_points: 1000, owned: id === CLASSIC_FAITH_SKIN ? [] : [id], equipped: { faith3_skin: id }, pending_perks: {} };
       mocks.request.mockResolvedValue({ ok: true, receipt: { type: 'equip', itemId: id }, wallet });
       expect((await equipFaithSkin(id, 'member-a')).wallet).toEqual(wallet);
       expect(mocks.request).toHaveBeenLastCalledWith({ operation: 'equip', slot: 'faith3_skin', itemId: id }, 'member-a');

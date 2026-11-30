@@ -17,7 +17,7 @@ export interface PublicPlay {
   cards: Card[]; meld?: number;
 }
 export type Phase = "draw" | "play" | "roundOver" | "gameOver";
-export interface RoundResult { winner: number | null; points: number[]; note: string; announcement?: { kind: 'knock' | 'gin' | 'out'; seat: number; deadwood?: number } }
+export interface RoundResult { winner: number | null; points: number[]; note: string; announcement?: { kind: 'knock' | 'gin' | 'big-gin' | 'out'; seat: number; deadwood?: number } }
 export interface RummyClaim { card: Card; discarder: number; declined: number[] }
 export interface State {
   rummyClaim?: RummyClaim | null;
@@ -34,12 +34,12 @@ export type Move =
   | { t: "draw"; from: "stock" } | { t: "draw"; from: "discard"; index?: number }
   | { t: "meld"; cards: Card[] } | { t: "layoff"; card: Card; meld: number }
   | { t: "rummy"; meld: number } | { t: "pass-rummy" }
-  | { t: "discard"; card: Card; knock?: boolean } | { t: "next" } | { t: "pass" };
+  | { t: "discard"; card: Card; knock?: boolean } | { t: "big-gin" } | { t: "next" } | { t: "pass" };
 export const RANKS = "A23456789TJQK";
 export const SUITS = "SHDC";
 export const VARIANTS: Record<Variant, { name: string; target: number; min: number; max: number; summary: string }> = {
   classic: { name: "Classic Rummy", target: 100, min: 2, max: 4, summary: "Make sets and same-suit runs. Aces can be low (A-2-3) or high (Q-K-A), but runs cannot wrap (K-A-2). Lay off on any meld. First to empty hand scores opponent cards. First to 100 wins." },
-  gin: { name: "Gin Rummy", target: 100, min: 2, max: 2, summary: "Two players, 10 cards. Runs use one suit; aces are low only (A-2-3). Melds stay in hand. Knock with <=10 deadwood, or go Gin." },
+  gin: { name: "Gin Rummy", target: 100, min: 2, max: 2, summary: "Two players, 10 cards. Runs use one suit; aces are low only (A-2-3). Melds stay in hand. Knock with 10 or fewer deadwood points, go Gin with 10 melded cards after a discard, or declare Big Gin with all 11 cards melded." },
   r500: { name: "Rummy 500", target: 500, min: 2, max: 4, summary: "Score every card you meld minus cards left in hand. Runs use one suit; aces can be low (A-2-3) or high (Q-K-A), without wrapping (K-A-2). First to 500 wins." },
 };
 export const JOKERS: Card[] = ["X1", "X2"];
@@ -245,15 +245,22 @@ export function bestArrangement(hand: Card[], variant: Variant): { melds: Card[]
   return { melds, deadwood, dw };
 }
 /** Deal a fresh match. Turn execution lives in rummy-engine.ts. */
-export function newGame(variant: Variant, players: Player[], rand: () => number, gameNo = 1, jokers = false): State {
+export const BIG_GIN_BONUS = 31;
+
+export function canDeclareBigGin(hand: Card[]): boolean {
+  return hand.length === 11 && bestArrangement(hand, 'gin').dw === 0;
+}
+
+export function newGame(variant: Variant, players: Player[], rand: () => number, gameNo = 1, jokers = false, target = VARIANTS[variant].target): State {
   const config = VARIANTS[variant];
+  if(target!==config.target&&!(variant==="gin"&&target===50))throw new Error("Invalid match target.");
   if (!config || players.length < config.min || players.length > config.max) throw new Error("Invalid player count for variant.");
   if (new Set(players.map(player => player.id)).size !== players.length) throw new Error("Player IDs must be unique.");
   const deck = shuffleDeck([...[...SUITS].flatMap(suit => [...RANKS].map(rank => rank + suit)), ...(jokers ? JOKERS : [])], rand);
   const count = variant === "gin" ? 10 : variant === "r500" ? (players.length === 2 ? 13 : 7) : (players.length === 2 ? 10 : 7);
   const hands = players.map(() => deck.splice(0, count));
   return {
-    variant, players, target: config.target, gameNo, jokers, deck, discard: [deck.pop()!], hands, melds: [], laid: players.map(() => 0),
+    variant, players, target, gameNo, jokers, deck, discard: [deck.pop()!], hands, melds: [], laid: players.map(() => 0),
     turn: 1, dealer: 0, round: 1, phase: "draw", mustUse: null, drewDiscard: null, scores: players.map(() => 0), roundResult: null, winner: null, log: ["Game started."],
     opening: variant === "gin" ? "first" : null, turns: 0,
   };

@@ -1,7 +1,7 @@
 import type { Level } from './rummy';
 import type { RewardView } from './rummy-rewards';
 import type { FarkleMove, FarkleState } from './farkle';
-export interface FarkleOptions { mode: 'bot' | 'online'; seats: 2 | 3 | 4; level: Level; target?: 5000 | 10000 }
+export interface FarkleOptions { mode: 'bot' | 'online' | 'solo'; seats: 1 | 2 | 3 | 4; level: Level; target?: 5000 | 10000 }
 export interface FarkleRoomView {
   code: string; revision: number; owner: boolean; status: 'waiting' | 'playing' | 'finished' | 'abandoned';
   options: FarkleOptions; mySeat: number; players: { id: string; name: string; bot: boolean; ready: boolean; you: boolean; occupied: boolean }[];

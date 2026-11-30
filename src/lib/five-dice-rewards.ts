@@ -1,3 +1,4 @@
+import { validCardRewardAmount } from './reward-rates';
 import type { Level } from './rummy';
 import type { RewardTier } from './rummy-rewards';
 import { CARD_WIN_POINTS } from './reward-rates';
@@ -28,5 +29,5 @@ export function fiveDiceWinner(result: FiveDiceMatchReward): string | null {
 }
 export function validFiveDiceReceipt(result: FiveDiceMatchReward, receipt: FiveDiceReceipt) {
   const tier=fiveDiceRewardTier(result.mode,result.players),winner=fiveDiceWinner(result);
-  return Boolean(tier && winner && receipt && receipt.match_id===result.match_id && receipt.user_id===winner && receipt.tier===tier && receipt.amount===CARD_WIN_POINTS[tier] && receipt.source===`five-dice:win:${result.match_id}` && typeof receipt.already_credited==='boolean');
+  return Boolean(tier && winner && receipt && receipt.match_id===result.match_id && receipt.user_id===winner && receipt.tier===tier && validCardRewardAmount(tier,receipt.amount) && receipt.source===`five-dice:win:${result.match_id}` && typeof receipt.already_credited==='boolean');
 }

@@ -1,8 +1,18 @@
+import { isRetiredPokerDiceApi, POKER_DICE_RETIREMENT } from '../src/lib/clubhouse-updates';
+import {solitaireCommand} from './solitaire';
+import {mancalaRoom} from './mancala-rooms';
+import {mahjongCommand} from './mahjong';
+import {cribRoom} from './cribbage-rooms';
+import {tableMatches} from './table-matchmaking';
+import {poolRoom} from './billiards-rooms';
+import { SocialHub } from './social-hub';
+import { facebookCommand, facebookConfig } from './facebook';
+import {LeaderboardStore} from './leaderboards';
+import { ClassicCardRooms } from './classic-card-rooms';
+import { classicEndpoint } from '../src/lib/classic-card-protocol';
 import {CarromRoomStore} from './carrom-rooms';
 import {CollectiblesStore} from './collectibles';
 import {BackgammonRoomStore} from './backgammon-rooms';
-import { CrownCourtRoomStore } from './crown-court-rooms';
-import { CrownChanceRoomStore } from './crown-chance-rooms';
 import { initializeCrownCourtNode } from './crown-court-node';
 import { initializeCrownChanceNode } from './crown-chance-node';
 import { FarkleRoomStore } from './farkle-rooms';
@@ -25,27 +35,21 @@ import { type SpadesRewardWriter } from './spades-rewards';
 import { validSpadesReceipt } from '../src/lib/spades-rewards';
 import { SocialStore } from './social';
 import { nodeSocialBinding, initializeSocialNode } from './social-node';
-import { namedGameCommand, mirrorLoungeName, seedLoungeName } from './social-members';
+import { namedGameCommand, mirrorLoungeName } from './social-members';
 import { EconomyStore } from './economy';
 import { initializeEconomyNode } from './economy-node';
-import { canonicalMemberIdentity } from './economy-members';
+import { verifyMemberAccount } from './economy-members';
 import { ECONOMY_CATALOG } from '../src/lib/economy-protocol';
 import { PuzzleRewardStore } from './puzzle-rewards';
 
 interface ServerOptions { store: RoomStore; dist?: string; origin?: string; secureCookie?: boolean; verifyMember?: (token: string) => Promise<Identity>; rewardWriter?: RewardWriter; spadesRewardWriter?: SpadesRewardWriter }
 
-async function verifyMember(token: string, economy: EconomyStore, social: SocialStore): Promise<Identity> {
+async function verifyMember(token: string, economy: EconomyStore, purpose: 'economy' | 'game'): Promise<Identity> {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
   if (!url || !key) throw new RummyError('Member verification is not configured on the game server. Sign out to play as a guest, or configure the server’s Supabase project.', 503, 'auth_unavailable');
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
-  const { data, error } = await client.auth.getUser(token);
-  if (error || !data.user) throw new RummyError('Your sign-in expired. Sign in again.', 401, 'unauthorized');
-  const permissions = await client.rpc('lounge_permissions');
-  if (permissions.error) throw new RummyError('Could not verify player profile. Please try again.', 503, 'auth_unavailable');
-  const { identity: actor, firstVisit } = await canonicalMemberIdentity(economy, client, data.user.id, permissions.data?.name_flagged === true, data.user.created_at);
-  if (firstVisit) await seedLoungeName(social, client, actor, data.user.id);
-  return actor;
+  return verifyMemberAccount(client, token, economy, purpose);
 }
 
 function json(response: ServerResponse, status: number, body: unknown) {
@@ -72,26 +76,25 @@ export function createGameServer(options: ServerOptions) {
   initializeFarkleNode(options.store.db);
   initializeCrownCourtNode(options.store.db);
   initializeCrownChanceNode(options.store.db);
+  const classicTables = new ClassicCardRooms(binding);
   initializeMatchmakingNode(options.store.db);
   const dice = new FiveDiceRoomStore(binding);
   const farkle = new FarkleRoomStore(binding);const backgammon=new BackgammonRoomStore(binding);const carrom=new CarromRoomStore(binding);
-  const crownChance = new CrownChanceRoomStore(binding);
-  const crownCourt = new CrownCourtRoomStore(binding);
   const domino = new DominoRoomStore(binding);
   const economy = new EconomyStore(binding), puzzles = new PuzzleRewardStore(binding, economy);
   const streams = new Map<string, Set<{ response: ServerResponse; principal: string }>>();
   const limits = new Map<string, { start: number; count: number }>();
-  const identity = async (request: IncomingMessage, response: ServerResponse): Promise<Identity> => {
+  const identity = async (request: IncomingMessage, response: ServerResponse, purpose: 'economy' | 'game'): Promise<Identity> => {
     const authorization = request.headers.authorization;
     if (authorization) {
       if (!authorization.startsWith('Bearer ') || authorization.length > 8192) throw new RummyError('Invalid authorization.', 401);
-      if (!options.verifyMember) return verifyMember(authorization.slice(7), economy, social);
+      if (!options.verifyMember) return verifyMember(authorization.slice(7), economy, purpose);
       const actor = await options.verifyMember(authorization.slice(7));
       if (!actor.principal.startsWith('member:')) throw new RummyError('Sign in required.', 401);
       // Injected verification is used only by isolated server tests. It never
       // contacts or initializes a real Supabase wallet.
       const owned = actor.owned ?? (actor.jokers ? ['rummy-jokers'] : []);
-      const wallet = await economy.ensureMember(actor, { wallet: { points: 0, f3_points: 0, gems_points: 0, rummy_points: 0, spades_points: 0, dice_points: 0, domino_points: 0, lifetime_points: 0, owned, equipped: {}, pending_perks: {} }, awards: [] });
+      const wallet = await economy.ensureMember(actor, { wallet: { points: 0, f3_points: 0, gems_points: 0, rummy_points: 0, spades_points: 0, dice_points: 0, domino_points: 0, cribbage_points:0,mahjong_points:0, lifetime_points: 0, owned, equipped: {}, pending_perks: {} }, awards: [] });
       return { ...actor, owned: wallet.owned, jokers: wallet.owned.includes('rummy-jokers') };
     }
     const cookie = request.headers.cookie?.split(';').map(value => value.trim()).find(value => value.startsWith('cayea_rummy='))?.slice('cayea_rummy='.length);
@@ -111,10 +114,11 @@ export function createGameServer(options: ServerOptions) {
   const server = createServer(async (request, response) => {
     try {
       const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+      if (isRetiredPokerDiceApi(path)) throw new RummyError(POKER_DICE_RETIREMENT, 410, 'game_retired');
+      if (path === '/api/facebook/config' && request.method === 'GET') { json(response, 200, await facebookConfig(process.env)); return; }
       if (path === '/api/rummy/health') { json(response, 200, { app: 'cayea-rummy', version: 1 }); return; }
       if (path === '/api/dominoes/health') { json(response, 200, { app: 'clubhouse-dominoes', version: 1 }); return; }
-      if (path === '/api/crown-court/health') { json(response, 200, { app: 'clubhouse-crown-court', version: 1 }); return; }
-      if (path === '/api/crown-chance/health') { json(response, 200, { app: 'clubhouse-crown-chance', version: 1 }); return; }
+      if (path === '/api/classic-cards/health') { json(response, 200, { app: 'clubhouse-classic-cards', version: 1 }); return; }
       if(path==='/api/carrom/health'){json(response,200,{app:'clubhouse-carrom',version:1});return;}
       if(path==='/api/backgammon/health'){json(response,200,{app:'clubhouse-backgammon',version:1});return;}
       if (path === '/api/farkle/health') { json(response, 200, { app: 'clubhouse-farkle', version: 1 }); return; }
@@ -134,9 +138,35 @@ export function createGameServer(options: ServerOptions) {
           if (Number(request.headers['content-length'] ?? 0) > (path === '/api/puzzles' ? 73_728 : 16_384)) { request.resume(); throw new RummyError('Request too large.', 413); }
         }
         if (path === '/api/economy/catalog' && request.method === 'GET') { json(response, 200, { items: ECONOMY_CATALOG }); return; }
-        const actor = await identity(request, response);
+        const economyRequest = path === '/api/economy' || path.startsWith('/api/economy/');
+        const actor = await identity(request, response, economyRequest ? 'economy' : 'game');
+if(path==='/api/mancala'){json(response,200,await mancalaRoom(binding,actor.principal,request.method==='POST'?await body(request) as Record<string,unknown>:{code:new URL(request.url!,'http://localhost').searchParams.get('code')}));return;}
+if(path==='/api/solitaire'&&request.method==='POST'){json(response,200,await solitaireCommand(binding,actor.principal,await body(request) as Record<string,unknown>));return;}
+if(path==='/api/mahjong'&&request.method==='POST'){json(response,200,await mahjongCommand(binding,actor.principal,await body(request) as Record<string,unknown>));return;}
+const tm=/^\/api\/(mancala|cribbage|billiards)\/matchmaking$/.exec(path);
+if(tm){json(response,200,await tableMatches(binding,actor.principal,tm[1] as 'cribbage'|'billiards'|'mancala',request.method==='POST'?await body(request) as Record<string,unknown>:null));return;}
+if(path==='/api/cribbage'){json(response,200,await cribRoom(binding,actor.principal,request.method==='POST'?await body(request) as Record<string,unknown>:{code:new URL(request.url!,'http://localhost').searchParams.get('code')}));return;}
+        const pool=/^\/api\/billiards\/([A-F0-9]{8})$/.exec(path);
+        if(pool){json(response,200,await poolRoom(binding,actor.principal,pool[1],request.method==="POST"?await body(request):null,request.method==="POST"));return;}
+        const classic = classicEndpoint(path);
+        if (classic) {
+          if (request.method === 'GET') {
+            json(response, 200, classic.code ? await classicTables.get(classic.kind, classic.code, actor) : await classicTables.list(classic.kind, actor));
+            return;
+          }
+          if (request.method === 'POST' && !classic.code) {
+            json(response, 200, await classicTables.command(classic.kind, actor, await namedGameCommand(social, actor, await body(request))));
+            return;
+          }
+          throw new RummyError('Method not allowed.', 405);
+        }
+        if(path==='/api/leaderboards'&&request.method==='GET'){const params=new URL(request.url??'/', 'http://localhost').searchParams;json(response,200,await new LeaderboardStore(binding).read(params.get('period')??'week',params.get('key'),actor.principal.startsWith('member:')?actor.principal.slice(7):null,params.get('game')));return;}
+        if(path==='/api/collectibles/trade-gallery'&&request.method==='GET'){const params=new URL(request.url??'/', 'http://localhost').searchParams;json(response,200,await new CollectiblesStore(binding).tradeGallery(actor,params.get('player')));return;}
         if(path==='/api/collectibles'){const collection=new CollectiblesStore(binding);if(request.method==='GET'){json(response,200,await collection.read(actor));return;}const receipt=await collection.command(actor,await body(request));json(response,200,{album:await collection.read(actor),wallet:await economy.wallet(actor),receipt});return;}
-        if (path === '/api/economy' || path.startsWith('/api/economy/')) {
+        if (economyRequest) {
+          if (path === '/api/economy/wallet' && request.method === 'GET') {
+            json(response, 200, { wallet: await economy.readWallet(actor) }); return;
+          }
           if (path === '/api/economy') {
             if (request.method === 'GET') { json(response, 200, await economy.read(actor)); return; }
             if (request.method === 'POST') { json(response, 200, await economy.command(actor, await body(request))); return; }
@@ -149,6 +179,8 @@ export function createGameServer(options: ServerOptions) {
           if (request.method !== 'POST') throw new RummyError('Method not allowed.', 405);
           json(response, 200, await puzzles.command(actor, await body(request, 73_728))); return;
         }
+        if(path==='/api/social/hub'){const hub=new SocialHub(binding);json(response,200,request.method==='GET'?await hub.read(actor,process.env):await hub.command(actor,await body(request),process.env,request.headers.authorization));return;}
+        if (path === '/api/social/facebook' && request.method === 'POST') { json(response, 200, await facebookCommand(binding, actor, request.headers.authorization ?? null, process.env, await body(request))); return; }
         if (path === '/api/social' || path.startsWith('/api/social/')) {
           if (request.method === 'GET') { json(response, 200, await social.read(actor, new URL(request.url!, 'http://localhost'))); return; }
           if (request.method !== 'POST' || path !== '/api/social') throw new RummyError('Endpoint not found.', 404);
@@ -162,7 +194,7 @@ export function createGameServer(options: ServerOptions) {
           if(request.method!=='POST')throw new RummyError('Method not allowed.',405);
           const result=await discovery.command(matchmaking,actor,await body(request),async command=>{
             const named=await namedGameCommand(social,actor,command);
-            return matchmaking==='carrom'?carrom.command(actor,named):matchmaking==='backgammon'?backgammon.command(actor,named):matchmaking==='crown-court'?crownCourt.command(actor,named):matchmaking==='dominoes'?domino.command(actor,named):matchmaking==='five-dice'?dice.command(actor,named):matchmaking==='farkle'?farkle.command(actor,named):(matchmaking==='spades'?spades:options.store).command(actor,named).view;
+            return matchmaking==='carrom'?carrom.command(actor,named):matchmaking==='backgammon'?backgammon.command(actor,named):matchmaking==='dominoes'?domino.command(actor,named):matchmaking==='five-dice'?dice.command(actor,named):matchmaking==='farkle'?farkle.command(actor,named):(matchmaking==='spades'?spades:options.store).command(actor,named).view;
           });
           json(response,200,result);return;
         }
@@ -190,58 +222,6 @@ export function createGameServer(options: ServerOptions) {
           const input=await body(request);await discovery.checkPublicJoin('dominoes',actor,input);
           const result = await domino.command(actor, await namedGameCommand(social, actor, input));
           if (result.view.status === 'finished' && actor.principal.startsWith('member:')) { await economy.syncTrustedRewards(actor); result.view = await domino.get(result.view.code, actor.principal, actor.owned); }
-          json(response, 200, result); return;
-        }
-        if (path === '/api/crown-court/session' && request.method === 'GET') { json(response, 200, { member: actor.principal.startsWith('member:'), crownCourt: true }); return; }
-        const crownCourtMatch = /^\/api\/crown-court\/room\/([A-Fa-f0-9]{8})(\/events)?$/.exec(path);
-        if (crownCourtMatch && request.method === 'GET') {
-          const code = crownCourtMatch[1]!.toUpperCase();
-          let view = await crownCourt.get(code, actor.principal, actor.owned);
-          if (view.status === 'finished' && actor.principal.startsWith('member:')) { await economy.syncTrustedRewards(actor); view = await crownCourt.get(code, actor.principal, actor.owned); }
-          if (!crownCourtMatch[2]) { json(response, 200, view); return; }
-          response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
-          response.write(`data: ${JSON.stringify({ revision: view.revision })}\n\n`);
-          const stream = { response, principal: actor.principal }, key = `crown-court:${code}`;
-          if (!streams.has(key)) streams.set(key, new Set()); streams.get(key)!.add(stream);
-          let reading = false, ticks = 0;
-          const timer = setInterval(async () => {
-            if (reading) return; reading = true;
-            try { const next = await crownCourt.get(code, actor.principal, actor.owned); if (next.revision !== view.revision || next.reward.status !== view.reward.status) { view = next; response.write(`data: ${JSON.stringify({ revision: next.revision })}\n\n`); } else if (++ticks % 10 === 0) response.write(': heartbeat\n\n'); }
-            catch { response.end(); } finally { reading = false; }
-          }, 1500);
-          response.on('close', () => { clearInterval(timer); const set = streams.get(key); set?.delete(stream); if (!set?.size) streams.delete(key); });
-          return;
-        }
-        if (path === '/api/crown-court' && request.method === 'POST') {
-          const input=await body(request);await discovery.checkPublicJoin('crown-court',actor,input);
-          const result = await crownCourt.command(actor, await namedGameCommand(social, actor, input));
-          if (result.view.status === 'finished' && actor.principal.startsWith('member:')) { await economy.syncTrustedRewards(actor); result.view = await crownCourt.get(result.view.code, actor.principal, actor.owned); }
-          json(response, 200, result); return;
-        }
-        if (path === '/api/crown-chance/session' && request.method === 'GET') { json(response, 200, { member: actor.principal.startsWith('member:'), crownChance: true }); return; }
-        const crownChanceMatch = /^\/api\/crown-chance\/room\/([A-Fa-f0-9]{8})(\/events)?$/.exec(path);
-        if (crownChanceMatch && request.method === 'GET') {
-          const code = crownChanceMatch[1]!.toUpperCase();
-          let view = await crownChance.get(code, actor.principal, actor.owned);
-          if (view.status === 'finished' && actor.principal.startsWith('member:')) { await economy.syncTrustedRewards(actor); view = await crownChance.get(code, actor.principal, actor.owned); }
-          if (!crownChanceMatch[2]) { json(response, 200, view); return; }
-          response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
-          response.write(`data: ${JSON.stringify({ revision: view.revision })}\n\n`);
-          const stream = { response, principal: actor.principal }, key = `crown-chance:${code}`;
-          if (!streams.has(key)) streams.set(key, new Set()); streams.get(key)!.add(stream);
-          let reading = false, ticks = 0;
-          const timer = setInterval(async () => {
-            if (reading) return; reading = true;
-            try { const next = await crownChance.get(code, actor.principal, actor.owned); if (next.revision !== view.revision || next.reward.status !== view.reward.status) { view = next; response.write(`data: ${JSON.stringify({ revision: next.revision })}\n\n`); } else if (++ticks % 10 === 0) response.write(': heartbeat\n\n'); }
-            catch { response.end(); } finally { reading = false; }
-          }, 1500);
-          response.on('close', () => { clearInterval(timer); const set = streams.get(key); set?.delete(stream); if (!set?.size) streams.delete(key); });
-          return;
-        }
-        if (path === '/api/crown-chance' && request.method === 'POST') {
-          const input=await body(request);
-          const result = await crownChance.command(actor, await namedGameCommand(social, actor, input));
-          if (result.view.status === 'finished' && actor.principal.startsWith('member:')) { await economy.syncTrustedRewards(actor); result.view = await crownChance.get(result.view.code, actor.principal, actor.owned); }
           json(response, 200, result); return;
         }
         if (path === '/api/carrom/session' && request.method === 'GET') { json(response, 200, { member: actor.principal.startsWith('member:'), carrom: true }); return; }

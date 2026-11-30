@@ -1,4 +1,4 @@
-import { allowsHighAce, bestArrangement, cardValue, isJoker, isMeld, isSet, newGame, rankOf, suitOf, type Card, type Level, type Meld, type Move, type PublicPlay, type State, type Variant } from './rummy';
+import { allowsHighAce, bestArrangement, BIG_GIN_BONUS, canDeclareBigGin, cardValue, isJoker, isMeld, isSet, newGame, rankOf, suitOf, type Card, type Level, type Meld, type Move, type PublicPlay, type State, type Variant } from './rummy';
 
 const points = (cards: Card[], variant: Variant) => cards.reduce((total, card) => total + cardValue(card, variant), 0);
 const pick = <T,>(values: T[], count: number): T[][] => count === 0 ? [[]] : values.flatMap((value, i) => pick(values.slice(i + 1), count - 1).map(rest => [value, ...rest]));
@@ -127,7 +127,7 @@ export function parseMove(value: unknown): Move | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const move = value as Record<string, unknown>;
   const keys = Object.keys(move);
-  if ((move.t === 'next' || move.t === 'pass' || move.t === 'pass-rummy') && keys.length === 1) return { t: move.t };
+  if ((move.t === 'next' || move.t === 'big-gin' || move.t === 'pass' || move.t === 'pass-rummy') && keys.length === 1) return { t: move.t };
   if (move.t === 'draw' && move.from === 'stock' && keys.length === 2) return { t: 'draw', from: 'stock' };
   if (move.t === 'draw' && move.from === 'discard' && keys.every(key => ['t', 'from', 'index'].includes(key)) &&
     (move.index === undefined || Number.isInteger(move.index))) return { t: 'draw', from: 'discard', ...(move.index === undefined ? {} : { index: Number(move.index) }) };
@@ -212,6 +212,14 @@ export function applyMove(original: State, actor: number, input: Move, random = 
     return state;
   }
   if (state.phase !== 'play') return null;
+  if (move.t === 'big-gin') {
+    if (state.variant !== 'gin' || !canDeclareBigGin(hand)) return null;
+    const opponent = 1 - actor;
+    const gains = state.players.map(() => 0);
+    gains[actor] = BIG_GIN_BONUS + bestArrangement(state.hands[opponent]!, 'gin').dw;
+    return finishRound(state, actor, gains, `${state.players[actor]!.name} declared Big Gin for ${gains[actor]} points.`,
+      { kind: 'big-gin', seat: actor, deadwood: 0 });
+  }
   if (move.t === 'meld') {
     if (state.variant === 'gin' || !isMeld(move.cards, state.variant) || !move.cards.every(card => hand.includes(card))) return null;
     state.hands[actor] = hand.filter(card => !move.cards.includes(card));
@@ -272,6 +280,7 @@ export function botMove(state: State, actor: number, level: Level = 'normal', ra
     if (meld) return { t: 'meld', cards: meld };
     for (const card of hand) for (let i = 0; i < state.melds.length; i++) if ((!state.mustUse || state.mustUse === card) && canLayOff(card, state.melds[i]!, state.variant)) return { t: 'layoff', card, meld: i };
   }
+  if (state.variant === 'gin' && canDeclareBigGin(hand)) return { t: 'big-gin' };
   const eligible = hand.filter(card => card !== state.drewDiscard);
   if (!eligible.length || state.mustUse) return null;
   const rated = eligible.map(card => ({ card, debt: analyseHand(hand.filter(c => c !== card), state.variant).dw }));

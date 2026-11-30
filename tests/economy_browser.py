@@ -149,16 +149,16 @@ def run(base, output):
         for key, amount in [('faith-3', '100'), ('3-gems', '195'), ('rummy', '1,000'), ('spades', '500')]:
             expect(page.locator(f'[data-game-balance="{key}"]')).to_have_text(amount)
         fitted(page);page.screenshot(path=str(output / 'profile-rewards-phone.png'), full_page=False, animations='disabled')
-        checks.append('Profile shows private Cash plus independent balances for all four games')
+        checks.append('Profile shows private CH Cash plus independent balances for all four games')
 
         page.goto(base + '/rewards');other.goto(base + '/rewards')
         amount = page.get_by_role('spinbutton', name='Points to convert', exact=True)
         game = page.get_by_role('combobox', name='Conversion game', exact=True)
-        convert = page.get_by_role('button', name='Convert to Cash', exact=True)
+        convert = page.get_by_role('button', name='Convert to CH Cash', exact=True)
         for invalid in ['0', '-10', '11', '1000000']:
             amount.fill(invalid);expect(convert).to_be_disabled()
         game.select_option('3-gems');amount.fill('91');convert.click()
-        expect(page.get_by_role('dialog')).to_contain_text('70 Clubhouse Cash')
+        expect(page.get_by_role('dialog')).to_contain_text('70 CH Cash')
         page.get_by_role('button', name='Cancel', exact=True).click();assert not fixture.conversions
         convert.click();page.get_by_role('button', name='Confirm conversion', exact=True).click()
         expect(page.get_by_test_id('gems-balance').first).to_have_text('104')
@@ -196,12 +196,12 @@ def run(base, output):
         expect(page.get_by_text('First Light', exact=True)).to_be_visible()
         expect(page.get_by_test_id('cash-balance')).to_have_count(0)
         expect(page.get_by_role('spinbutton', name='Points to convert')).to_have_count(0)
-        checks.append('Standalone player pages show earned badges while keeping Cash, balances and conversion private')
+        checks.append('Standalone player pages show earned badges while keeping CH Cash, balances and conversion private')
 
         page.goto(base + '/rewards');game = page.get_by_role('combobox', name='Conversion game', exact=True)
         game.select_option('rummy');amount = page.get_by_role('spinbutton', name='Points to convert', exact=True);amount.fill('13')
         fixture.hold_conversion = True
-        page.get_by_role('button', name='Convert to Cash', exact=True).click();page.get_by_role('button', name='Confirm conversion', exact=True).click()
+        page.get_by_role('button', name='Convert to CH Cash', exact=True).click();page.get_by_role('button', name='Confirm conversion', exact=True).click()
         page.wait_for_function("document.querySelector('dialog[open] button').disabled")
         assert fixture.held_conversion is not None
         page.evaluate("""async data=>{const {supabase}=await import('/src/integrations/supabase/client.ts');await supabase.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token})}""", session(MEMBER))

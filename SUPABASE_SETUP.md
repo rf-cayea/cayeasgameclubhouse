@@ -26,8 +26,8 @@ to regenerate the downloadable script.
 
 In **Authentication → URL Configuration**, use these production settings:
 
-- **Site URL:** `https://cayeas-game-clubhouse.r-f-cayea.chatgpt.site`
-- **Redirect URLs:** allow both `https://cayeas-game-clubhouse.r-f-cayea.chatgpt.site/auth/confirm` and `https://cayeas-game-clubhouse.r-f-cayea.chatgpt.site/auth/reset`
+- **Site URL:** `https://cayeasgameclubhouse.site`
+- **Redirect URLs:** allow both `https://cayeasgameclubhouse.site/auth/confirm` and `https://cayeasgameclubhouse.site/auth/reset`
 
 Enable the Email provider and keep email confirmation enabled. The app supplies
 the confirmation redirect for sign-up and resend requests. In the **Confirm
@@ -55,21 +55,12 @@ app without claiming the email was delivered.
 
 ## Trusted match rewards
 
-Verified Rummy and Spades wins are credited to the member's game wallet in D1 by
-the game server itself, so **no reward credential is needed or awaited**. A win
-settles as soon as it is verified, and a delivery that fails or is interrupted is
-retried from the durable outbox with backoff; a failed retry is logged with its
-match id and error code so a stuck win is visible instead of silent. Current
-balances, receipts and allowances live in the game database; see
-[SITES_HOSTING.md](SITES_HOSTING.md).
-
-A server secret (`SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY`, with
-`CLUBHOUSE_REWARD_KEY` accepted as a legacy alias) is **optional** and only used
-for the older Supabase-side sync: mirroring a changed lounge display name into
-`profiles`, and settling cash allowances the trusted database already authorized.
-If you rely on either, store it as a Site secret and redeploy the saved version
-after environment changes. Keep it out of chat, browser code, source files and
-every public environment variable.
+For optional legacy Supabase reward delivery only, configure `CLUBHOUSE_REWARD_KEY` as a **secret** in the Site's environment settings,
+using the server secret/service-role credential for the same Supabase project.
+Redeploy the saved Site version after environment changes. Keep this credential
+out of chat, browser code, source files and every public environment variable.
+Without it, sign-in and member features can use the public connection settings,
+but verified Rummy and Spades reward delivery waits in the durable outbox.
 
 The optional first moderation role is assigned by a trusted administrator using
 the `clubhouse_staff` table defined in the moderation migration; sign-up does not grant staff privileges.
@@ -82,3 +73,9 @@ Supabase wallets are imported once; the current balance then belongs to the game
 economy. Deploy the complete `drizzle/` journal with the Worker. The new
 collectible and Carrom tables are D1 migrations, not an extra Supabase SQL step.
 See [SITES_HOSTING.md](SITES_HOSTING.md).
+
+## Private desktop/PWA deployment
+
+The Site remains owner-only. Supabase verifies the in-app member session; D1 owns authoritative rooms, verified progress and the current economy. A verified Supabase bearer takes precedence over the Sites preview identity. When Supabase is configured, unsigned-in gameplay uses a guest session and never silently receives preview test credits. Existing Supabase wallet balances and award receipts are imported only on the first verified member visit. No real-money checkout or payment integration is enabled.
+
+The existing Supabase project is shared with the original Clubhouse deployment. Preserve its current default Site URL and existing allowed redirects. Add the new private Site’s exact `/auth/confirm` and `/auth/reset` URLs instead of removing older redirects.

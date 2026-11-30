@@ -1,5 +1,6 @@
+import {RANKED_WIN_SQL,rankedWinRows} from './leaderboards';
+import {DAILY_COMPLETION_SQL,dailyCompletionRows} from './daily-completions';
 import { COMPUTER_STEP_MS,type ComputerStates } from '../src/lib/computer-turns';
-import { settlePresence, touchSeat, type PresenceSeat } from './room-presence';
 import { validCardRewardAmount } from '../src/lib/reward-rates';
 import { canonicalDeckId } from '../src/lib/playing-decks';
 import { DatabaseSync } from 'node:sqlite';
@@ -15,8 +16,8 @@ import { WIN_POINTS } from '../src/lib/rummy';
 import { RUMMY_DESIGNS, rummyAppearanceView, type RummyAppearanceView } from '../src/lib/rummy-cosmetics';
 
 export interface Identity { principal: string; jokers: boolean; owned?: string[]; nameFlagged?: boolean }
-interface Member extends PresenceSeat { id: string; name: string; ready: boolean }
-interface Room { cratePolicy?:number; presentation?:ComputerStates<State>; code: string; owner: string; options: GameOptions; members: Member[]; state: State | null; status: RoomView['status']; revision: number; matchId?: string }
+interface Member { principal: string; id: string; name: string; ready: boolean }
+interface Room { dailyTracking?:boolean; cratePolicy?:number; presentation?:ComputerStates<State>; code: string; owner: string; options: GameOptions; members: Member[]; state: State | null; status: RoomView['status']; revision: number; matchId?: string }
 const secureRandom = () => randomInt(0, 0x100000000) / 0x100000000;
 const cleanName = (value: unknown, fallback = 'Player') => {
   if (typeof value !== 'string') return fallback;
@@ -33,7 +34,8 @@ function options(value: unknown): GameOptions {
   const seats = Number(input.seats);
   const variant = input.variant as GameOptions['variant'];
   if (seats < 2 || seats > VARIANTS[variant].max) throw new RummyError('Choose 2 players for Gin, or 2–4 for Classic and Rummy 500.');
-  return { mode: input.mode as GameOptions['mode'], variant, seats, level: input.level as GameOptions['level'], jokers: input.jokers,
+  if(input.target!==undefined && input.target!==VARIANTS[variant].target && !(variant==='gin'&&input.target===50))throw new RummyError('Choose Quick 50 or Normal 100 for Gin Rummy.');
+  return { target:input.target as number|undefined, mode: input.mode as GameOptions['mode'], variant, seats, level: input.level as GameOptions['level'], jokers: input.jokers,
     names: Array.isArray(input.names) ? input.names.slice(0, 4).map((name, i) => cleanName(name, `Player ${i + 1}`)) : [] };
 }
 
@@ -54,11 +56,16 @@ function pumpBots(state: State,frames:State[]): State {
 
 export class RoomStore {
   readonly db: DatabaseSync;
-  constructor(path: string, private readonly now = Date.now) {
+  constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     this.db = new DatabaseSync(path);
     if (path !== ':memory:') chmodSync(path, 0o600);
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+      CREATE TABLE IF NOT EXISTS multiplayer_win_events(user_id TEXT NOT NULL,game TEXT NOT NULL,match_id TEXT NOT NULL,week_key TEXT NOT NULL,month_key TEXT NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(user_id,game,match_id));
+      CREATE INDEX IF NOT EXISTS multiplayer_wins_week ON multiplayer_win_events(week_key,user_id);
+      CREATE INDEX IF NOT EXISTS multiplayer_wins_month ON multiplayer_win_events(month_key,user_id);
+      CREATE TABLE IF NOT EXISTS daily_match_events(user_id TEXT NOT NULL,game TEXT NOT NULL,match_id TEXT NOT NULL,day_key TEXT NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(user_id,game,match_id));
+      CREATE INDEX IF NOT EXISTS daily_match_events_member_day ON daily_match_events(user_id,day_key);
       CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS requests(code TEXT NOT NULL, actor TEXT NOT NULL, id TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(code,actor,id));
       CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, seen INTEGER NOT NULL);
@@ -113,12 +120,14 @@ export class RoomStore {
     return JSON.parse(String(row.data)) as Room;
   }
   private save(room: Room) {
+    for(const row of dailyCompletionRows('rummy',room.matchId,room.options.mode,Boolean(room.dailyTracking&&room.status==='finished'),room.members,Date.now()))this.db.prepare(DAILY_COMPLETION_SQL).run(...row);
     this.db.prepare('INSERT INTO rooms(code,data,updated_at) VALUES(?,?,?) ON CONFLICT(code) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at').run(room.code, JSON.stringify(room), Date.now());
   }
   private enqueueReward(room: Room) {
     if (room.status !== 'finished') return;
     const result = completedReward(room.state, room.options.mode, room.members, room.matchId, new Date().toISOString());
     if (!result) return;
+    if(room.dailyTracking)for(const row of rankedWinRows('rummy',result.match_id,result.mode,[result.participants[result.winner_index]!.user_id],Date.now()))this.db.prepare(RANKED_WIN_SQL).run(...row);
     this.db.prepare('INSERT OR IGNORE INTO reward_outbox(match_id,room_code,user_id,payload) VALUES(?,?,?,?)')
       .run(result.match_id, room.code, result.participants[result.winner_index]!.user_id!, JSON.stringify(result));
   }
@@ -178,7 +187,7 @@ export class RoomStore {
       mySeat: mySeat === -1 ? null : mySeat, hand: state && mySeat >= 0 ? [...state.hands[mySeat]!] : [],
       discard: [...(state?.discard ?? [])], stockCount: state?.deck.length ?? 0, melds: structuredClone(state?.melds ?? []),
       phase: state?.phase ?? null, turn: state?.turn ?? 0, dealer: state?.dealer ?? 0, round: state?.round ?? 1,
-      target: state?.target ?? VARIANTS[room.options.variant].target, roundResult: state?.roundResult ?? null, winner: state?.winner ?? null,
+      target: state?.target ?? room.options.target ?? VARIANTS[room.options.variant].target, roundResult: state?.roundResult ?? null, winner: state?.winner ?? null,
       mustUse: state && mySeat === state.turn ? state.mustUse : null, drewDiscard: state && mySeat === state.turn ? state.drewDiscard : null,
       opening: state?.opening ?? null, jokers: room.options.jokers, log: state?.log.slice(-12) ?? [],
       activity: structuredClone(state?.activity ?? []),
@@ -195,11 +204,7 @@ export class RoomStore {
     }
     return result;
   }
-  get(code: string, principal: string) {
-    const room = this.load(code); this.member(room, principal);
-    if (settlePresence(room, principal, this.now())) this.save(room);
-    return this.view(room, principal);
-  }
+  get(code: string, principal: string) { return this.view(this.load(code), principal); }
   command(identity: Identity, input: unknown): { view: RoomView; changed: boolean } {
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new RummyError('Invalid room command.');
     const command = input as RoomCommand;
@@ -214,25 +219,24 @@ export class RoomStore {
         let code: string;
         do { code = randomBytes(4).toString('hex').toUpperCase(); } while (this.db.prepare('SELECT code FROM rooms WHERE code=?').get(code));
         const name = cleanName(command.name);
-        const member: Member = { principal: identity.principal, id: randomUUID(), name, ready: true, seenAt: this.now() };
-        room = { code, owner: identity.principal, options: settings, members: [member], state: null, status: 'waiting', revision: 0, cratePolicy:2,matchId: randomUUID() };
+        const member: Member = { principal: identity.principal, id: randomUUID(), name, ready: true };
+        room = { code,dailyTracking:true, owner: identity.principal, options: settings, members: [member], state: null, status: 'waiting', revision: 0, cratePolicy:2,matchId: randomUUID() };
         if (settings.mode !== 'online') {
           const players: Player[] = Array.from({ length: settings.seats }, (_, i) => ({
             id: i === 0 ? member.id : randomUUID(), name: i === 0 ? name : settings.mode === 'bot' ? `Computer ${i}` : settings.names?.[i] || `Player ${i + 1}`,
             bot: settings.mode === 'bot' && i > 0, level: settings.level,
           }));
-          room.state = this.advance(room,newGame(settings.variant, players, secureRandom, 1, settings.jokers));
+          room.state = this.advance(room,newGame(settings.variant, players, secureRandom, 1, settings.jokers, settings.target));
           room.status = room.state.phase === 'gameOver' ? 'finished' : 'playing';
         }
       } else {
         if (typeof command.code !== 'string') throw new RummyError('Enter a room code.');
         room = this.load(command.code.trim().toUpperCase());
-        touchSeat(room.members, identity.principal, this.now());
         if (command.operation === 'join') {
           if (!room.members.some(member => member.principal === identity.principal)) {
             if (room.options.mode !== 'online' || room.status !== 'waiting') throw new RummyError('This room is not accepting players.');
             if (room.members.length >= room.options.seats) throw new RummyError('This room is full.');
-            room.members.push({ principal: identity.principal, id: randomUUID(), name: cleanName(command.name), ready: false, seenAt: this.now() });
+            room.members.push({ principal: identity.principal, id: randomUUID(), name: cleanName(command.name), ready: false });
           }
         } else {
           const member = this.member(room, identity.principal);
@@ -244,7 +248,7 @@ export class RoomStore {
             if (command.revision !== room.revision) throw new RummyError('The room changed. Refresh before starting.', 409, 'stale');
             if (room.members.length !== room.options.seats || room.members.some(member => !member.ready)) throw new RummyError('Wait for every seat to be filled and ready.');
             if (room.options.jokers && !identity.jokers) throw new RummyError('The host must own Joker Mode.', 403);
-            room.state = newGame(room.options.variant, room.members.map(member => ({ id: member.id, name: member.name, bot: false })), secureRandom, 1, room.options.jokers);
+            room.state = newGame(room.options.variant, room.members.map(member => ({ id: member.id, name: member.name, bot: false })), secureRandom, 1, room.options.jokers, room.options.target);
             room.matchId ??= randomUUID();
             room.status = 'playing';
           } else if (command.operation === 'move') {
@@ -260,6 +264,7 @@ export class RoomStore {
             if (!room.state || room.status !== 'playing') throw new RummyError('The game is not accepting moves.');
             if (command.revision !== room.revision) throw new RummyError('The table changed. Your move was not applied; try again with the current hand.', 409, 'stale');
             const actor = room.options.mode === 'local' ? room.state.turn : room.state.players.findIndex(player => player.id === member.id);
+            if (move.t === 'next' && room.owner !== identity.principal) throw new RummyError('The host starts the next round.', 403);
             const next = applyMove(room.state, actor, move, secureRandom);
             if (!next) throw new RummyError('That move is not legal in the current turn.');
             room.state = this.advance(room,next);

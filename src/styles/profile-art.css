@@ -1,0 +1,14 @@
+.player-profile-avatar[data-avatar="artwork"] { overflow: hidden; }
+.profile-art-tabs { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1rem 0; }
+.profile-art-tabs [aria-pressed="true"] { background: #ecd19a; color: #1e2430; }
+.profile-art-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr)); gap: .85rem; }
+.profile-art-grid article { margin: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.profile-art-grid article h3 { margin: .65rem 0 0; }
+.profile-art-store > p { margin-bottom: .75rem; }
+.profile-picker-group { margin: .6rem 0; padding: .6rem .75rem; border: 1px solid #b7c29e44; border-radius: .6rem; }
+.profile-picker-group summary { cursor: pointer; color: #f2d696; font-weight: 600; }
+.profile-picker-group .social-avatar-picker { margin: .8rem 0 .25rem; }
+.profile-picker-group .social-avatar-picker label:focus-within { outline: 2px solid #f3d893; outline-offset: 2px; }
+@media (max-width: 420px) {
+  .profile-picker-group .social-avatar-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

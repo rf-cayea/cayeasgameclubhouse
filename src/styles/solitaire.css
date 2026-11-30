@@ -1,0 +1,301 @@
+.solitaire-scene {
+  min-height: 100dvh;
+  background: radial-gradient(
+    ellipse at 40% 20%,
+    #234e44,
+    #0b252c 65%,
+    #101c27
+  );
+  color: #f3e6c7;
+  font-family: Barlow, system-ui, sans-serif;
+  overflow-x: hidden;
+}
+.solitaire-play {
+  --card-w: min(10.5vw, 92px);
+  --card-h: calc(var(--card-w) * 1.4);
+  --step: clamp(18px, 3vh, 28px);
+  width: min(96%, 1000px);
+  margin: auto;
+  padding: 1rem 0 2rem;
+  min-height: 80dvh;
+}
+.solitaire-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 1.2rem;
+  font-size: 1rem;
+}
+.solitaire-status strong {
+  font: 1.5rem Georgia;
+  color: #f4d99f;
+}
+.solitaire-top,
+.solitaire-columns {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.solitaire-top {
+  margin-bottom: 2rem;
+}
+.solitaire-card {
+  width: 100%;
+  max-width: var(--card-w);
+  height: var(--card-h);
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  display: block;
+  position: relative;
+  background: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+  box-shadow: 0 3px 8px #0006;
+}
+.solitaire-card svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+}
+.solitaire-slot {
+  background: #071f2155;
+  border: 1px dashed #cbb67a77;
+  color: #d4c59d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  box-shadow: inset 0 2px 8px #0003;
+}
+.solitaire-slot svg {
+  position: absolute;
+  inset: 0;
+}
+.solitaire-card small {
+  position: absolute;
+  bottom: -1.3rem;
+  left: 0;
+  right: 0;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: #f0dfb5;
+}
+.solitaire-card.is-marked {
+  outline: 3px solid #ffe19a;
+  outline-offset: 2px;
+  box-shadow: 0 0 15px #e8cf7388;
+}
+.solitaire-card:focus-visible {
+  outline: 3px solid #a8f2d3;
+  outline-offset: 2px;
+}
+.solitaire-card:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.solitaire-column {
+  position: relative;
+  min-height: var(--card-h);
+  min-width: 0;
+}
+.solitaire-column > .solitaire-card {
+  position: absolute;
+  left: 0;
+}
+.solitaire-empty {
+  top: 0;
+}
+.solitaire-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.5rem 0 0.8rem;
+}
+.solitaire-actions button {
+  min-height: 42px;
+}
+.solitaire-notice {
+  min-height: 3em;
+  text-align: center;
+  font-size: 1rem;
+  max-width: 800px;
+  margin: auto;
+  line-height: 1.5;
+}
+.solitaire-save-note {
+  text-align: center;
+  color: #b6c7b8;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+.solitaire-layout {
+  --layout-x: 0;
+  --layout-step: min(12vw, 100px);
+  --layout-row: min(6vw, 48px);
+  position: relative;
+  width: calc(var(--layout-step) * 7);
+  height: calc(var(--layout-row) * 6 + var(--card-h));
+  margin: 0 auto 1.5rem;
+}
+.solitaire-layout .solitaire-card {
+  position: absolute;
+  width: var(--card-w);
+}
+.solitaire-layout.tripeaks {
+  --layout-x: 0.5;
+  --layout-step: min(9vw, 86px);
+  --layout-row: min(12vw, 95px);
+  --card-w: min(8.5vw, 80px);
+  --card-h: calc(var(--card-w) * 1.4);
+  width: calc(var(--layout-step) * 10);
+  height: calc(var(--layout-row) * 3 + var(--card-h));
+}
+.solitaire-stock-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+}
+.solitaire-stock-row .solitaire-card {
+  flex-shrink: 0;
+  width: var(--card-w);
+}
+.solitaire-win {
+  text-align: center;
+  border: 1px solid #dfc58b;
+  background: #dcc57e15;
+  padding: 1rem;
+  border-radius: 14px;
+  margin-bottom: 1rem;
+}
+.solitaire-win h2 {
+  font: 1.7rem Georgia;
+  color: #ffe5ac;
+}
+.solitaire-setup {
+  max-width: 480px;
+  margin: auto;
+  display: grid;
+  gap: 1rem;
+}
+.solitaire-setup label {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 1rem;
+}
+.solitaire-setup select {
+  padding: 0.7rem;
+  background: #183f38;
+  color: #f7e9c9;
+  border: 1px solid #aa996d;
+  border-radius: 8px;
+  width: 100%;
+}
+.solitaire-setup p,
+.solitaire-rules p {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.solitaire-setup a {
+  color: #e6c887;
+  text-decoration: underline;
+}
+.solitaire-deck-preview {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  height: 150px;
+}
+.solitaire-deck-preview svg {
+  width: 100px;
+  height: 140px;
+}
+.solitaire-rules h3 {
+  font: 1.5rem Georgia;
+  color: #f1d5a3;
+  margin: 1rem 0 0.5rem;
+}
+.solitaire-compact .solitaire-play {
+  --step: 16px;
+}
+@media (max-width: 600px) {
+  .solitaire-play {
+    width: 96%;
+    --card-w: 10.6vw;
+    --step: 22px;
+    padding-top: 0.6rem;
+  }
+  .solitaire-top,
+  .solitaire-columns {
+    gap: 0.25rem;
+  }
+  .solitaire-status {
+    margin-bottom: 0.8rem;
+    gap: 0.4rem;
+  }
+  .solitaire-status strong {
+    font-size: 1.1rem;
+  }
+  .solitaire-status span {
+    font-size: 0.85rem;
+  }
+  .solitaire-slot {
+    font-size: 0.65rem;
+    border-radius: 4px;
+  }
+  .solitaire-card,
+  .solitaire-card svg {
+    border-radius: 4px;
+  }
+  .solitaire-top {
+    margin-bottom: 1.7rem;
+  }
+  .solitaire-layout {
+    --layout-step: 12.8vw;
+    --layout-row: 8.5vw;
+  }
+  .solitaire-layout.tripeaks {
+    --layout-step: 9.35vw;
+    --card-w: 9vw;
+  }
+  .solitaire-actions {
+    gap: 0.4rem;
+  }
+  .solitaire-actions button {
+    padding: 0.5rem 0.65rem;
+    font-size: 0.9rem;
+  }
+  .solitaire-notice {
+    font-size: 0.9rem;
+  }
+  .solitaire-save-note {
+    font-size: 0.8rem;
+  }
+  .solitaire-card small {
+    font-size: 0.65rem;
+  }
+  .solitaire-stock-row {
+    margin-bottom: 1.8rem;
+  }
+}
+.solitaire-landing {
+  max-width: 700px;
+  margin: 10vh auto;
+  padding: 1rem;
+  text-align: center;
+}
+.solitaire-landing h2 {
+  font: 2.3rem Georgia;
+  color: #f3da9f;
+}
+.solitaire-landing > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 2rem 0;
+}

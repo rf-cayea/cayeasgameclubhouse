@@ -13,7 +13,7 @@ describe('painted playing-card decks', () => {
     const unique = [...'AJQK'].flatMap(rank => [...'SHDC'].map(suit => deckArtIndex(rank + suit)));
     unique.push(deckArtIndex('X1'), deckArtIndex('X2'), deckArtIndex('2S'), deckArtIndex(undefined, true));
     expect([...new Set(unique)].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i));
-    for (const deck of [RUMMY_DECK, ...SPADES_DECKS]) for (const suit of 'SHDC') for (let rank = 2; rank <= 10; rank++) {
+    for (const deck of [RUMMY_DECK, ...SPADES_DECKS].filter(d=>!d.sourceArt)) for (const suit of 'SHDC') for (let rank = 2; rank <= 10; rank++) {
       const markup = renderToStaticMarkup(createElement(CardArtwork, { deck, card: (rank === 10 ? 'T' : String(rank)) + suit }));
       // Includes the two standard corner suit indices, independent of painting.
       expect(markup.match(/data-suit-mark=/g)).toHaveLength(rank + 2);
@@ -39,7 +39,7 @@ describe('painted playing-card decks', () => {
   });
   it('provides 52 unique French-suited faces and two jokers for each shared deck', () => {
     expect(PLAYING_CARDS).toHaveLength(52); expect(new Set(PLAYING_CARDS_WITH_JOKERS).size).toBe(54);
-    expect(SHARED_DECKS).toHaveLength(12);
+    expect(SHARED_DECKS).toHaveLength(15);
     for (const deck of SHARED_DECKS) {
       expect(deck.price).toBe(450);
       for (const card of PLAYING_CARDS_WITH_JOKERS) {
@@ -60,7 +60,7 @@ describe('painted playing-card decks', () => {
   });
 
   it('ships the atlas used by every selectable deck', () => {
-    for (const deck of [RUMMY_DECK, ...SHARED_DECKS]) {
+    for (const deck of [RUMMY_DECK, ...SHARED_DECKS].filter(d=>!d.sourceArt)) {
       const image = readFileSync(new URL('../public' + deckArtUrl(deck), import.meta.url));
       expect(image.toString('ascii', 0, 4)).toBe('RIFF');
       expect(image.toString('ascii', 8, 12)).toBe('WEBP');

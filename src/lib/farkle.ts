@@ -30,7 +30,6 @@ export function scoreFarkleDice(dice: readonly number[]): { score: number; label
     if (counts.slice(1).every(count => count === 1)) candidates.push({ score: 1500, label: 'Straight · 1–6' });
     if (counts.filter(count => count === 2).length === 3) candidates.push({ score: 1500, label: 'Three pairs' });
     if (counts.filter(count => count === 3).length === 2) candidates.push({ score: 2500, label: 'Two triplets' });
-    if (counts.includes(4) && counts.includes(2)) candidates.push({ score: 1500, label: 'Four of a kind + a pair' });
   }
   let total = 0, valid = true; const labels: string[] = [];
   for (let face = 1; face <= 6; face++) {
@@ -52,8 +51,12 @@ export function farklePlays(dice: readonly number[], kept: readonly boolean[] = 
   }
   return result.sort((a, b) => b.score - a.score || b.dice.length - a.dice.length || a.dice.join('').localeCompare(b.dice.join('')));
 }
+/** One coherent suggested play, compatible with every currently selected die. */
+export function farkleHintPlay(dice:readonly number[],kept:readonly boolean[],selected:readonly number[]=[]):FarklePlay|null {
+  return farklePlays(dice,kept).find(play=>selected.every(index=>play.dice.includes(index)))??null;
+}
 export function newFarkle(players: FarklePlayer[], target = FARKLE_TARGET): FarkleState {
-  if (players.length < 2 || players.length > 4 || !Number.isSafeInteger(target) || target < 1000 || target > 100_000) throw new Error('Invalid Farkle table.');
+  if (players.length < 1 || players.length > 4 || !Number.isSafeInteger(target) || target < 1000 || target > 100_000) throw new Error('Invalid Farkle table.');
   return { players: players.map(player => ({ ...player })), scores: players.map(() => 0), turn: 0, dice: Array(6).fill(0), kept: Array(6).fill(false), step: 'roll', turnPoints: 0, rolls: 0, round: 1, target, finalTurns: null, phase: 'play', winners: [], busts: players.map(() => 0), hotDice: players.map(() => 0), activity: [], actionSequence: 0, scoreHistory: [] };
 }
 function advance(state: FarkleState, scores = state.scores): FarkleState {
@@ -99,7 +102,7 @@ export function applyFarkleMove(state: FarkleState, seat: number, move: FarkleMo
   if (move.t === 'keep') return record(state, next, 'keep', { points: scored, hot: next.kept.every(Boolean), label });
   if (!canBankFarkle(next)) return null;
   const scores = next.scores.map((value, index) => value + (index === seat ? next.turnPoints : 0));
-  return record(state, advance(next, scores), 'bank', { dice: [...next.dice], kept: [...next.kept], turnPoints: next.turnPoints, points: next.turnPoints, hot: next.kept.every(Boolean), label: `Banked ${next.turnPoints.toLocaleString()}` });
+  return record(state, advance(next, scores), 'bank', { dice: [...next.dice], kept: [...next.kept], turnPoints: next.turnPoints, points: next.turnPoints, hot: next.kept.every(Boolean) && !state.kept.every(Boolean), label: `Banked ${next.turnPoints.toLocaleString()}` });
 }
 export function parseFarkleMove(value: unknown): FarkleMove | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -127,4 +130,4 @@ export function farkleBotMove(state: FarkleState, seat: number, level: Level = '
   return { t: bank ? 'bank' : 'roll' };
 }
 export const FARKLE_ROLL_MS = 850;
-export const farkleActivityDuration = (event:FarkleActivity,opponent=true) => event.kind==='roll' ? event.bust?4000:opponent?1900:FARKLE_ROLL_MS : event.kind==='keep'?opponent?1200:450:opponent?2000:1000;
+export const farkleActivityDuration = (event:FarkleActivity,opponent=true) => event.kind==='roll' ? event.bust?4000:opponent?2400:FARKLE_ROLL_MS : event.hot?1250:event.kind==='keep'?opponent?1200:450:opponent?2000:1000;

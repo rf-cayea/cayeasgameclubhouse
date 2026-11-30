@@ -2,15 +2,66 @@
   "id": "/",
   "name": "Cayea's Game Clubhouse",
   "short_name": "Cayea's Games",
-  "description": "Play Faith 3, Rummy+, Spades and 3 Gems of Buddhism at Cayea's Game Clubhouse.",
-  "start_url": "/",
+  "description": "Free card, dice, board and puzzle games from Card Guru III Games. Play solo or online with friends, and earn CH Cash, free in-game currency.",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#101e1c",
+  "background_color": "#080b14",
+  "theme_color": "#080b14",
   "icons": [
-    { "src": "/branding/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/branding/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/branding/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "/branding/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "lang": "en-US",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "shortcuts": [
+    {
+      "name": "Discover games",
+      "short_name": "Games",
+      "url": "/#game-library",
+      "icons": [
+        {
+          "src": "/branding/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Your rewards",
+      "short_name": "Rewards",
+      "url": "/rewards"
+    },
+    {
+      "name": "Your collection",
+      "short_name": "Collections",
+      "url": "/collectibles"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  }
 }

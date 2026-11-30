@@ -1,0 +1,1 @@
+ALTER TABLE `economy_wallets` ADD `carrom_points` integer DEFAULT 0 NOT NULL;

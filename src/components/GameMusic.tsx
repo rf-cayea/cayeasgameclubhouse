@@ -1,3 +1,4 @@
+import { EXPERIENCE_EVENT, getExperience } from '@/lib/experience';
 import {useEffect,useRef,useState} from 'react';
 
 const TRACKS=['windowlight','quiet-current','soft-landing','last-lantern'];
@@ -7,7 +8,7 @@ type Status='off'|'loading'|'playing'|'paused'|'error';
 
 function startPlaylist(context:AudioContext,buffers:AudioBuffer[]){
   const master=context.createGain();
-  master.gain.value=VOLUME;
+  master.gain.value=VOLUME*getExperience().volume;
   master.connect(context.destination);
 
   function schedule(index:number,start:number){
@@ -34,12 +35,15 @@ function startPlaylist(context:AudioContext,buffers:AudioBuffer[]){
   }
 
   continueAfter(schedule(0,context.currentTime+.05),1);
+  return master;
 }
 
 export function GameMusic(){
   const [status,setStatus]=useState<Status>('off');
-  const player=useRef<{context:AudioContext;requests:AbortController}|null>(null);
+  const player=useRef<{context:AudioContext;requests:AbortController;master?:GainNode}|null>(null);
   const busy=useRef(false);
+
+  useEffect(()=>{const changed=()=>{const active=player.current;if(active?.master)active.master.gain.setTargetAtTime(VOLUME*getExperience().volume,active.context.currentTime,.08);};window.addEventListener(EXPERIENCE_EVENT,changed);return()=>window.removeEventListener(EXPERIENCE_EVENT,changed);},[]);
 
   useEffect(()=>()=> {
     const active=player.current;
@@ -74,7 +78,7 @@ export function GameMusic(){
         return context.decodeAudioData(await response.arrayBuffer());
       }));
       if(player.current!==active)return;
-      startPlaylist(context,buffers);
+      active.master=startPlaylist(context,buffers);
       setStatus('playing');
     }catch{
       if(player.current===active){
@@ -88,8 +92,8 @@ export function GameMusic(){
 
   const label=status==='loading'?'Loading background music':status==='error'?'Music unavailable. Retry':
     status==='playing'?'Pause background music':'Play background music';
-  return <button type="button" aria-label={label} aria-pressed={status==='playing'} title={label}
+  return <button className="game-music-toggle" type="button" aria-label={label} aria-pressed={status==='playing'} title={label}
     disabled={status==='loading'} onClick={()=>void toggle()}>
-    <span aria-hidden="true">{status==='loading'?'…':status==='playing'?'♫':'♪'}</span>
+    <span aria-hidden="true">{status==='loading'?'…':status==='playing'?'♫':'♪'}</span><span className="game-music-label">Music</span>
   </button>;
 }

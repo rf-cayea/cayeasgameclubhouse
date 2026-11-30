@@ -250,6 +250,20 @@ export class FarkleAudio {
     const now = this.context!.currentTime;
     [72, 76, 79, 84].forEach((note, index) => this.tone(note, now + index * .115, .65, .12, 'bell', this.effectVoices, this.effectsGain!));
   }
+  ginFinish(kind: 'gin' | 'big-gin') {
+    if (!this.canEffect()) return;
+    const start = this.context!.currentTime + .02;
+    const big = kind === 'big-gin';
+    const notes = big ? [60, 67, 72, 76, 79, 84, 88] : [72, 79, 83, 86];
+    for (const [index, note] of notes.entries()) {
+      this.tone(note, start + index * .105, .48, .095, 'bell', this.effectVoices, this.effectsGain!);
+    }
+    if (big) {
+      for (const note of [48, 60, 64, 67, 72]) {
+        this.tone(note, start + .67, .92, .065, 'keys', this.effectVoices, this.effectsGain!);
+      }
+    }
+  }
   stopRoll() {
     for (const voice of this.rollVoices) { try { voice.source.stop(); } catch { /* Already ended. */ } voice.nodes.forEach(node => node.disconnect()); this.effectVoices.delete(voice); }
     this.rollVoices.clear();

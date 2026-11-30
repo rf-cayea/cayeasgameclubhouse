@@ -1,5 +1,6 @@
+import {RANKED_WIN_SQL,rankedWinRows} from './leaderboards';
+import {DAILY_COMPLETION_SQL,dailyCompletionRows} from './daily-completions';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { settlePresence, touchSeat, type PresenceSeat } from './room-presence';
 import type { D1Binding, D1Statement } from './database';
 import type { Identity } from './rooms';
 import { RummyError } from '../src/lib/rummy-protocol';
@@ -10,8 +11,8 @@ import {applyCarromShot,carromBotShot,newCarrom,parseCarromShot,type CarromState
 import type { CarromCommand, CarromOptions, CarromRoomView } from '../src/lib/carrom-protocol';
 import { carromRewardTier, carromWinner, type CarromMatchReward } from '../src/lib/carrom-rewards';
 
-interface Member extends PresenceSeat { id: string; name: string; ready: boolean; seat: number }
-interface Room { cratePolicy?:number; code: string; matchId: string; owner: string; options: CarromOptions; members: Member[]; state: CarromState | null; revision: number; status: CarromRoomView['status']; createdAt: number; updatedAt: number; shotReadyAt:number }
+interface Member { id: string; principal: string; name: string; ready: boolean; seat: number }
+interface Room { dailyTracking?:boolean; cratePolicy?:number; code: string; matchId: string; owner: string; options: CarromOptions; members: Member[]; state: CarromState | null; revision: number; status: CarromRoomView['status']; createdAt: number; updatedAt: number; shotReadyAt:number }
 interface StoredRequest { payload: string; response: string }
 export interface CarromCommandResult { view: CarromRoomView; changed: boolean }
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -83,19 +84,19 @@ export class CarromRoomStore {
   private async reward(room:Room,principal:string):Promise<RewardView> {
     const none=(message:string):RewardView=>({status:'ineligible',tier:null,amount:0,message});
     const id=memberId(principal);
-    if(!id)return none('Guest games are free to play. Sign in before starting a game to earn Dice points.');
+    if(!id)return none('Guest games are free to play. Sign in before starting a game to earn Carrom points.');
     if(room.status==='abandoned')return none('This match ended without a reward.');
     const eligible=room.options.mode==='bot'||room.members.length===room.options.seats&&room.members.every(member=>memberId(member.principal));
     if(!eligible)return none('Online reward games require every player to be signed in.');
     const tier=room.options.mode==='bot'?room.options.level:'humans',amount=CARD_WIN_POINTS[tier];
     if(room.status==='finished') {
-      const evidence=this.evidence(room);
-      if(!evidence)return none('Only an eligible human winner earns Dice points.');
-      if(evidence.players[evidence.winner!]!.user_id!==id)return none('Only the match winner earns Dice points.');
+    const evidence=this.evidence(room);
+      if(!evidence)return none('Only an eligible human winner earns Carrom points.');
+      if(evidence.players[evidence.winner!]!.user_id!==id)return none('Only the match winner earns Carrom points.');
       const source=`carrom:win:${room.matchId}`,paid=await this.first<{amount:number}>('SELECT amount FROM economy_ledger WHERE user_id=? AND source=?',id,source);
-      return paid?{status:'credited',tier,amount:paid.amount,source,message:`${paid.amount} Dice points credited to your wallet.`}:{status:'pending',tier,amount,source,message:`Match won! ${amount} Dice points are being saved.`};
+      return paid?{status:'credited',tier,amount:paid.amount,source,message:`${paid.amount} Carrom points credited to your wallet.`}:{status:'pending',tier,amount,source,message:`Match won! ${amount} Carrom points are being saved.`};
     }
-    return {status:'eligible',tier,amount,message:`Win the full Carrom or Disc Pool board to earn ${amount} Dice points.`};
+    return {status:'eligible',tier,amount,message:`Win the full Carrom or Disc Pool board to earn ${amount} Carrom points.`};
   }
   private async view(room:Room,principal:string):Promise<CarromRoomView> {
     const me=this.member(room,principal);
@@ -106,9 +107,7 @@ export class CarromRoomStore {
       }),state:room.state,reward:await this.reward(room,principal),shotReadyAt:room.shotReadyAt??0,serverTime:this.now()};
   }
   async get(code:string,principal:string,owned?:readonly string[]) {
-    const room=await this.load(code);this.member(room,principal);
-    if(settlePresence(room,principal,this.now()))await this.stmt("UPDATE carrom_rooms SET data=? WHERE code=? AND json_extract(data,'$.revision')=?",JSON.stringify(room),code,room.revision).run();
-    return this.view(room,principal);
+    const room=await this.load(code);this.member(room,principal);return this.view(room,principal);
   }
   private prior(principal:string,requestId:string) {return this.first<StoredRequest>('SELECT payload,response FROM carrom_requests WHERE principal=? AND request_id=?',principal,requestId);}
   private async repeated(identity:Identity,command:CarromCommand,payload:string,prior:StoredRequest):Promise<CarromCommandResult> {
@@ -117,7 +116,7 @@ export class CarromRoomStore {
     if(command.operation==='leave')return {...saved,changed:false};
     return {view:await this.get(saved.view.code,identity.principal,identity.owned),changed:false};
   }
-  async command(identity:Identity,input:unknown):Promise<CarromCommandResult> {
+  async command(identity:Identity,input:unknown,attempts=4):Promise<CarromCommandResult> {
     const command=commandFor(input),payload=JSON.stringify(command),prior=await this.prior(identity.principal,command.requestId);
     if(prior)return this.repeated(identity,command,payload,prior);
     let room:Room,oldRevision:number,leaving:CarromRoomView|null=null;
@@ -125,18 +124,17 @@ export class CarromRoomStore {
       const active=await this.first<{n:number}>("SELECT count(*) AS n FROM carrom_rooms WHERE json_extract(data,'$.updatedAt')>?",this.now()-86400000);
       if(Number(active?.n??0)>=5000)throw new RummyError('Carrom is busy. Please try again later.',503);
       let code:string;do {code=randomBytes(4).toString('hex').toUpperCase();}while(await this.first('SELECT code FROM carrom_rooms WHERE code=?',code));
-      oldRevision=0;room={code,cratePolicy:2,matchId:randomUUID(),owner:identity.principal,options:command.options,members:[{id:randomUUID(),principal:identity.principal,name:command.name,seat:0,ready:true,seenAt:this.now()}],state:null,revision:1,status:'waiting',createdAt:this.now(),updatedAt:this.now(),shotReadyAt:0};
+      oldRevision=0;room={code,dailyTracking:true,cratePolicy:2,matchId:randomUUID(),owner:identity.principal,options:command.options,members:[{id:randomUUID(),principal:identity.principal,name:command.name,seat:0,ready:true}],state:null,revision:1,status:'waiting',createdAt:this.now(),updatedAt:this.now(),shotReadyAt:0};
       if(command.options.mode==='bot')this.start(room);
     } else {
       room=await this.load(command.code);oldRevision=room.revision;
-      touchSeat(room.members,identity.principal,this.now());
       if(command.operation==='join') {
         const present=room.members.find(member=>member.principal===identity.principal);
         if(!present) {
           if(room.options.mode!=='online'||room.status!=='waiting')throw new RummyError('This table is no longer accepting players.',409,'table_closed');
           if(room.members.length>=room.options.seats)throw new RummyError('This table is full.',409,'table_full');
           const seat=Array.from({length:room.options.seats},(_,seat)=>seat).find(seat=>!room.members.some(member=>member.seat===seat))!;
-          room.members.push({id:randomUUID(),principal:identity.principal,name:command.name,seat,ready:false,seenAt:this.now()});
+          room.members.push({id:randomUUID(),principal:identity.principal,name:command.name,seat,ready:false});
         }
       } else {
         const me=this.member(room,identity.principal);
@@ -179,13 +177,18 @@ export class CarromRoomStore {
     const statements:D1Statement[]=[this.stmt("INSERT INTO command_guards(valid) SELECT CASE WHEN COALESCE((SELECT json_extract(data,'$.revision') FROM carrom_rooms WHERE code=?),0)=? THEN 1 ELSE 0 END",room.code,oldRevision),
       this.stmt('INSERT INTO carrom_rooms(code,data) VALUES(?,?) ON CONFLICT(code) DO UPDATE SET data=excluded.data',room.code,JSON.stringify(room)),
       this.stmt('INSERT INTO carrom_requests(principal,request_id,payload,response,created_at) VALUES(?,?,?,?,?)',identity.principal,command.requestId,payload,JSON.stringify(result),this.now())];
+    for(const row of dailyCompletionRows('carrom',room.matchId,room.options.mode,Boolean(room.dailyTracking&&room.status==='finished'),room.members,this.now()))statements.push(this.stmt(DAILY_COMPLETION_SQL,...row));
     const evidence=this.evidence(room);
+    if(room.dailyTracking&&evidence&&evidence.winner!==null)for(const row of rankedWinRows('carrom',room.matchId,room.options.mode,[evidence.players[evidence.winner]!.user_id],this.now()))statements.push(this.stmt(RANKED_WIN_SQL,...row));
     if(evidence)statements.push(this.stmt('INSERT OR IGNORE INTO carrom_rewards(match_id,room_code,payload,created_at) VALUES(?,?,?,?)',room.matchId,room.code,JSON.stringify(evidence),this.now()));
     statements.push(this.stmt('DELETE FROM command_guards'));
     try {await this.binding.batch(statements);}catch(error) {
       const duplicate=await this.prior(identity.principal,command.requestId);
       if(duplicate)return this.repeated(identity,command,payload,duplicate);
-      if(/room_revision_matches|CHECK constraint failed.*command_guards/.test(String(error)))throw new RummyError('The table changed. Refresh before playing.',409,'stale');
+      if(/room_revision_matches|CHECK constraint failed.*command_guards/.test(String(error))){
+        if(command.operation==='leave'&&attempts>1)return this.command(identity,input,attempts-1);
+        throw new RummyError('The table changed. Refresh before playing.',409,'stale');
+      }
       throw error;
     }
     return result;

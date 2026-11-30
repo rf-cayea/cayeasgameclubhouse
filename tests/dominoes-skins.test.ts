@@ -18,7 +18,7 @@ async function setup(backend:'node'|'d1'){
  const d1=backend==='d1'?new TestD1():null,node=d1?null:new RoomStore(':memory:'),raw=d1?.sqlite??node!.db;
  if(node){new SpadesRoomStore(raw);initializeSocialNode(raw);initializeEconomyNode(raw);}closes.push(()=>raw.close());
  const store=new EconomyStore(d1??nodeSocialBinding(raw));
- for(const actor of actors)await store.ensureMember(actor,{wallet:{points:1000,domino_points:2000,dice_points:500,lifetime_points:3000,owned:[],equipped:{},pending_perks:{}},awards:[]});
+ for(const actor of actors)await store.ensureMember(actor,{wallet:{points:1000,domino_points:2000,cribbage_points:0,mahjong_points:0,dice_points:500,carrom_points:500,lifetime_points:3000,owned:[],equipped:{},pending_perks:{}},awards:[]});
  return {store,raw};
 }
 describe.each(['node','d1'] as const)('Dominoes collections on %s',backend=>{
@@ -37,7 +37,7 @@ describe.each(['node','d1'] as const)('Dominoes collections on %s',backend=>{
   const paid=await store.command(actors[0]!,{operation:'purchase',itemId:skin.id});expect(paid.wallet).toMatchObject({domino_points:2000-price,points:1000,dice_points:500,lifetime_points:3000});
   expect((await store.command(actors[0]!,{operation:'purchase',itemId:skin.id,payment:'cash'})).receipt.alreadyApplied).toBe(true);
   const equipped=await store.command(actors[0]!,{operation:'equip',slot:DOMINO_SKIN_SLOT,itemId:skin.id});expect(equippedDominoSkin(equipped.wallet).id).toBe(skin.id);expect((await store.read(actors[0]!)).wallet.equipped[DOMINO_SKIN_SLOT]).toBe(skin.id);
-  const boughtCash=await store.command(actors[1]!,{operation:'purchase',itemId:skin.id,payment:'cash'});expect(boughtCash.wallet).toMatchObject({points:1000-cash,domino_points:2000,dice_points:500});
+  const boughtCash=await store.command(actors[1]!,{operation:'purchase',itemId:skin.id,payment:'cash'});expect(boughtCash.wallet).toMatchObject({points:1000-cash,domino_points:2000,cribbage_points:0,mahjong_points:0,dice_points:500});
   expect(raw.prepare('SELECT count(*) n FROM economy_ledger WHERE user_id=? AND source=?').get(actors[0]!.principal.slice(7),'purchase:'+skin.id)!.n).toBe(1);
   expect(equippedDominoSkin({owned:[],equipped:{[DOMINO_SKIN_SLOT]:skin.id}}).id).toBe('domino-skin-classic');
  });

@@ -19,7 +19,7 @@ function legacyWallet(value: unknown): EconomyWallet {
   if (value.spades_points !== undefined && (!Number.isSafeInteger(value.spades_points) || Number(value.spades_points) < 0)) throw unavailable();
   if (!Array.isArray(value.owned) || !value.owned.every(id => typeof id === 'string') || !object(value.equipped) || !object(value.pending_perks)) throw unavailable();
   if (!Object.values(value.equipped).every(id => typeof id === 'string') || !Object.values(value.pending_perks).every(n => Number.isSafeInteger(n) && Number(n) >= 0)) throw unavailable();
-  return { points: Number(value.points), f3_points: Number(value.f3_points), rummy_points: Number(value.rummy_points), spades_points: Number(value.spades_points ?? 0), gems_points: 0, dice_points: 0, domino_points: 0,
+  return {backgammon_points:0,farkle_points:0,crown_court_points:0,crown_chance_points:0,crazy_eights_points:0,hearts_points:0,canasta_points:0,solitaire_points:0,mancala_points:0,billiards_points:0,go_fish_points:0,poker_dice_points:0, points: Number(value.points), f3_points: Number(value.f3_points), rummy_points: Number(value.rummy_points), spades_points: Number(value.spades_points ?? 0), gems_points: 0, dice_points: 0, carrom_points: 0, domino_points: 0, cribbage_points:0,mahjong_points:0,
     lifetime_points: Number(value.lifetime_points), owned: [...value.owned].sort(),
     equipped: Object.fromEntries(Object.entries(value.equipped).sort(([a], [b]) => a.localeCompare(b))) as Record<string, string>,
     pending_perks: Object.fromEntries(Object.entries(value.pending_perks).sort(([a], [b]) => a.localeCompare(b))) as Record<string, number> };
@@ -54,13 +54,33 @@ export async function loadLegacySnapshot(client: MemberClient, userId: string) {
 }
 
 /** Supabase verifies identity; the Sites wallet becomes authoritative after import. */
-/** Returns the first-visit flag from the membership lookup this function already
- * performs, so optional one-time work needs no extra query per request. */
-export async function canonicalMemberIdentity(economy: EconomyStore, client: MemberClient, userId: string, nameFlagged: boolean, joinedAt?: string): Promise<{ identity: Identity; firstVisit: boolean }> {
+export async function canonicalMemberIdentity(economy: EconomyStore, client: MemberClient, userId: string, nameFlagged: boolean, joinedAt?: string): Promise<Identity> {
   const actor: Identity = { principal: `member:${userId}`, jokers: false, owned: [], nameFlagged };
-  const firstVisit = !await economy.hasMember(actor);
-  if (firstVisit) await economy.ensureMember(actor, { ...await loadLegacySnapshot(client, userId), joinedAt });
-  if (await economy.hasPendingAllowance(actor)) await economy.read(actor);
-  const wallet = await economy.ensureMember(actor);
-  return { identity: { ...actor, owned: wallet.owned, jokers: wallet.owned.includes('rummy-jokers') }, firstVisit };
+  if (!await economy.hasMember(actor)) await economy.ensureMember(actor, { ...await loadLegacySnapshot(client, userId), joinedAt });
+  const wallet = await economy.hasPendingAllowance(actor) ? await economy.readWallet(actor) : await economy.wallet(actor);
+  return { ...actor, owned: wallet.owned, jokers: wallet.owned.includes('rummy-jokers') };
+}
+
+/** The auth service can be temporarily unavailable while a session is still valid. */
+export async function verifiedAuthUser(client:MemberClient,token:string){
+  const { data, error } = await client.auth.getUser(token);
+  if (error && (error.status === undefined || error.status === 0 || error.status === 429 || error.status >= 500)) {
+    throw new RummyError('The account service is temporarily unavailable. Please try again.', 503, 'auth_unavailable');
+  }
+  if (error || !data.user) throw new RummyError('Your sign-in expired. Sign in again.', 401, 'unauthorized');
+  return data.user;
+}
+export async function verifyMemberAccount(client: MemberClient, token: string, economy: EconomyStore, purpose: 'economy' | 'game' = 'game',authorize?:(userId:string)=>Promise<void>): Promise<Identity> {
+  const user=await verifiedAuthUser(client,token),data={user};
+  if(authorize)await authorize(user.id);
+  if (purpose === 'economy') {
+    const actor = { principal: `member:${data.user.id}`, jokers: false };
+    if (!await economy.hasMember(actor)) {
+      await economy.ensureMember(actor, { ...await loadLegacySnapshot(client, data.user.id), joinedAt: data.user.created_at });
+    }
+    return actor;
+  }
+  const permissions = await client.rpc('lounge_permissions');
+  if (permissions.error) throw new RummyError('Could not verify player profile. Please try again.', 503, 'auth_unavailable');
+  return canonicalMemberIdentity(economy, client, data.user.id, permissions.data?.name_flagged === true, data.user.created_at);
 }

@@ -121,7 +121,7 @@ export const socialInvites = sqliteTable('social_invites', {
 export const economyWallets = sqliteTable('economy_wallets', {
   userId: text('user_id').primaryKey(),
   points: integer('points').notNull().default(0), f3Points: integer('f3_points').notNull().default(0),
-  gemsPoints: integer('gems_points').notNull().default(0), rummyPoints: integer('rummy_points').notNull().default(0), spadesPoints: integer('spades_points').notNull().default(0), dicePoints: integer('dice_points').notNull().default(0), dominoPoints: integer('domino_points').notNull().default(0),
+  gemsPoints: integer('gems_points').notNull().default(0), rummyPoints: integer('rummy_points').notNull().default(0), spadesPoints: integer('spades_points').notNull().default(0), carromPoints: integer('carrom_points').notNull().default(0), dicePoints: integer('dice_points').notNull().default(0), dominoPoints: integer('domino_points').notNull().default(0),cribbagePoints:integer('cribbage_points').notNull().default(0),mahjongPoints:integer('mahjong_points').notNull().default(0),
   lifetimePoints: integer('lifetime_points').notNull().default(0), owned: text('owned').notNull().default('[]'),
   equipped: text('equipped').notNull().default('{}'), pendingPerks: text('pending_perks').notNull().default('{}'),
   revision: integer('revision').notNull().default(0), importToken: text('import_token').notNull(), createdAt: integer('created_at').notNull(), updatedAt: integer('updated_at').notNull(),
@@ -210,8 +210,37 @@ export const backgammonRequests = sqliteTable('backgammon_requests', {principal:
 export const backgammonRewards = sqliteTable('backgammon_rewards', {matchId:text('match_id').primaryKey().notNull(),roomCode:text('room_code').notNull(),payload:text('payload').notNull(),createdAt:integer('created_at').notNull()});
 
 export const collectibleAlbums=sqliteTable('collectible_albums',{userId:text('user_id').primaryKey().notNull(),data:text('data').notNull(),revision:integer('revision').notNull().default(0)});
-export const collectibleTrades=sqliteTable('collectible_trades',{id:text('id').primaryKey().notNull(),seller:text('seller').notNull(),buyer:text('buyer').notNull(),giveCard:text('give_card').notNull(),wantCard:text('want_card'),price:integer('price').notNull(),status:text('status').notNull(),createdAt:integer('created_at').notNull()},t=>[index('collectible_trade_seller').on(t.seller,t.status),index('collectible_trade_buyer').on(t.buyer,t.status)]);
+export const collectibleTrades=sqliteTable('collectible_trades',{kind:text('kind').notNull().default('offer'),id:text('id').primaryKey().notNull(),seller:text('seller').notNull(),buyer:text('buyer').notNull(),giveCard:text('give_card').notNull(),wantCard:text('want_card'),price:integer('price').notNull(),status:text('status').notNull(),createdAt:integer('created_at').notNull()},t=>[index('collectible_trade_seller').on(t.seller,t.status),index('collectible_trade_buyer').on(t.buyer,t.status)]);
 
 export const carromRooms = sqliteTable('carrom_rooms', {code:text('code').primaryKey().notNull(),data:text('data').notNull()});
 export const carromRequests = sqliteTable('carrom_requests', {principal:text('principal').notNull(),requestId:text('request_id').notNull(),payload:text('payload').notNull(),response:text('response').notNull(),createdAt:integer('created_at').notNull()},t=>[primaryKey({columns:[t.principal,t.requestId]})]);
 export const carromRewards = sqliteTable('carrom_rewards', {matchId:text('match_id').primaryKey().notNull(),roomCode:text('room_code').notNull(),payload:text('payload').notNull(),createdAt:integer('created_at').notNull()});
+
+// Play-only Poker Gold, table escrow, server-owned hands and idempotent receipts.
+export const pokerRooms = sqliteTable('poker_rooms', {code:text('code').primaryKey().notNull(),data:text('data').notNull()});
+export const pokerAccounts = sqliteTable('poker_accounts', {principal:text('principal').primaryKey().notNull(),data:text('data').notNull()});
+export const pokerRequests = sqliteTable('poker_requests', {principal:text('principal').notNull(),requestId:text('request_id').notNull(),payload:text('payload').notNull(),createdAt:integer('created_at').notNull()},t=>[primaryKey({columns:[t.principal,t.requestId]})]);
+
+export const gameEmotes=sqliteTable('game_emotes',{id:text('id').primaryKey().notNull(),principal:text('principal').notNull(),game:text('game').notNull(),roomCode:text('room_code').notNull(),emoteId:text('emote_id').notNull(),name:text('name').notNull(),createdAt:integer('created_at').notNull()},t=>[index('game_emotes_room').on(t.game,t.roomCode,t.createdAt),index('game_emotes_sender').on(t.principal,t.createdAt),index('game_emotes_expiry').on(t.createdAt)]);
+
+export const dailyMatchEvents = sqliteTable('daily_match_events',{
+ userId:text('user_id').notNull(),game:text('game').notNull(),matchId:text('match_id').notNull(),dayKey:text('day_key').notNull(),completedAt:integer('completed_at').notNull(),
+},table=>[primaryKey({columns:[table.userId,table.game,table.matchId]}),index('daily_match_events_member_day').on(table.userId,table.dayKey)]);
+
+export const multiplayerWinEvents=sqliteTable('multiplayer_win_events',{
+ userId:text('user_id').notNull(),game:text('game').notNull(),matchId:text('match_id').notNull(),weekKey:text('week_key').notNull(),monthKey:text('month_key').notNull(),completedAt:integer('completed_at').notNull(),
+},table=>[primaryKey({columns:[table.userId,table.game,table.matchId]}),index('multiplayer_wins_week').on(table.weekKey,table.userId),index('multiplayer_wins_month').on(table.monthKey,table.userId)]);
+
+// Opt-in matching only; provider access tokens are never persisted here.
+export const socialFacebookLinks = sqliteTable('social_facebook_links', {
+  userId: text('user_id').primaryKey().notNull().references(() => socialProfiles.userId),
+  facebookId: text('facebook_id').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, table => [uniqueIndex('social_facebook_id_unique').on(table.facebookId)]);
+
+export const socialPresence = sqliteTable('social_presence',{userId:text('user_id').primaryKey().notNull(),seenAt:integer('seen_at').notNull(),visible:integer('visible').notNull().default(1)});
+export const socialDirectInvites = sqliteTable('social_direct_invites',{
+ id:text('id').primaryKey().notNull(),senderId:text('sender_id').notNull(),recipientId:text('recipient_id').notNull(),game:text('game').notNull(),roomCode:text('room_code').notNull(),status:text('status').notNull().default('pending'),createdAt:integer('created_at').notNull(),expiresAt:integer('expires_at').notNull(),
+},t=>[uniqueIndex('direct_invite_pair').on(t.senderId,t.recipientId,t.game,t.roomCode),index('direct_invite_recipient').on(t.recipientId,t.createdAt)]);
+export const socialNotifications = sqliteTable('social_notifications',{id:text('id').primaryKey().notNull(),userId:text('user_id').notNull(),senderId:text('sender_id').notNull(),kind:text('kind').notNull(),title:text('title').notNull(),href:text('href').notNull(),createdAt:integer('created_at').notNull(),readAt:integer('read_at')},t=>[index('social_notification_inbox').on(t.userId,t.createdAt)]);
+export const socialPushSubscriptions = sqliteTable('social_push_subscriptions',{endpoint:text('endpoint').primaryKey().notNull(),userId:text('user_id').notNull(),createdAt:integer('created_at').notNull()},t=>[index('social_push_user').on(t.userId)]);

@@ -1,3 +1,4 @@
+import {stepCarromFlow} from './carrom-flow';
 import type {Level} from './rummy';
 export type CarromSeat=0|1;
 export type CarromVariant='carrom'|'disc-pool';
@@ -5,7 +6,7 @@ export type DiscKind='white'|'black'|'queen'|'striker';
 export interface Disc{id:string;kind:DiscKind;x:number;y:number;vx:number;vy:number;r:number;mass:number;gone?:boolean}
 export interface CarromShot{x:number;angle:number;power:number}
 export interface CarromPlayer{id:string;name:string;bot:boolean;level?:Level}
-export interface CarromReplay{sequence:number;seat:CarromSeat;shot:CarromShot;before:Disc[];duration:number;physicsVersion?:2;pocketed:string[]}
+export interface CarromReplay{sequence:number;seat:CarromSeat;shot:CarromShot;before:Disc[];duration:number;physicsVersion?:2|3;pocketed:string[]}
 export interface CarromState{variant:CarromVariant;players:CarromPlayer[];balls:Disc[];turn:CarromSeat;potted:[string[],string[]];queenOwner:CarromSeat|null;pendingQueen:CarromSeat|null;winner:CarromSeat|null;phase:'aiming'|'finished';sequence:number;lastShot:CarromReplay|null;log:string[]}
 export const CARROM={min:80,max:920,puckRadius:18,strikerRadius:25,pocketRadius:43,captureRadius:38,base0:815,base1:185,lineMin:220,lineMax:780,maxSpeed:1900,dt:1/240,friction:180,drag:.25,wallRestitution:.82,discRestitution:.94,maxSteps:2400}as const;
 export const CARROM_POCKETS=[[80,80],[920,80],[80,920],[920,920]]as const;
@@ -24,15 +25,15 @@ export function newCarrom(players:CarromPlayer[],variant:CarromVariant='carrom')
 export function parseCarromShot(value:unknown):CarromShot|null{if(!value||typeof value!=='object'||Array.isArray(value))return null;const v=value as Record<string,unknown>;if(Object.keys(v).length!==3||!['x','angle','power'].every(k=>typeof v[k]==='number'&&Number.isFinite(v[k]))||Number(v.x)<CARROM.lineMin||Number(v.x)>CARROM.lineMax||Number(v.angle)<-Math.PI||Number(v.angle)>Math.PI||Number(v.power)<.05||Number(v.power)>1)return null;return{x:Number(v.x),angle:Number(v.angle),power:Number(v.power)};}
 export function canPlaceStriker(balls:readonly Disc[],x:number,seat:CarromSeat){return Number.isFinite(x)&&x>=CARROM.lineMin&&x<=CARROM.lineMax&&balls.every(b=>b.gone||b.kind==='striker'||Math.hypot(b.x-x,b.y-strikerY(seat))>=b.r+CARROM.strikerRadius+1);}
 export function nearestStrikerX(balls:readonly Disc[],wanted:number,seat:CarromSeat):number|null{wanted=clamp(wanted,CARROM.lineMin,CARROM.lineMax);for(let distance=0;distance<=560;distance+=2)for(const sign of[1,-1]){const x=clamp(wanted+sign*distance,CARROM.lineMin,CARROM.lineMax);if(canPlaceStriker(balls,x,seat))return x;}return null;}
-export interface PhysicsWorld{balls:Disc[];pocketed:string[];steps:number;done:boolean;collisions:number;rails:number;physicsVersion:1|2}
-export function shotWorld(before:readonly Disc[],seat:CarromSeat,shot:CarromShot,physicsVersion:1|2=2):PhysicsWorld{const balls=cloneBalls(before).filter(b=>b.kind!=='striker'&&!b.gone),striker=makeDisc('striker','striker',shot.x,strikerY(seat));striker.vx=Math.cos(shot.angle)*CARROM.maxSpeed*shot.power;striker.vy=Math.sin(shot.angle)*CARROM.maxSpeed*shot.power;balls.push(striker);return{balls,pocketed:[],steps:0,done:false,collisions:0,rails:0,physicsVersion};}
+export interface PhysicsWorld{balls:Disc[];pocketed:string[];steps:number;done:boolean;collisions:number;rails:number;physicsVersion:1|2|3}
+export function shotWorld(before:readonly Disc[],seat:CarromSeat,shot:CarromShot,physicsVersion:1|2|3=3):PhysicsWorld{const balls=cloneBalls(before).filter(b=>b.kind!=='striker'&&!b.gone),striker=makeDisc('striker','striker',shot.x,strikerY(seat));striker.vx=Math.cos(shot.angle)*CARROM.maxSpeed*shot.power;striker.vy=Math.sin(shot.angle)*CARROM.maxSpeed*shot.power;balls.push(striker);return{balls,pocketed:[],steps:0,done:false,collisions:0,rails:0,physicsVersion};}
 /** Mass-weighted impulse along the contact normal. Tangential velocity is
  * preserved, and positional correction is separate from the energy response. */
 export function collideDiscs(a:Disc,b:Disc,restitution:number=CARROM.discRestitution){if(a.gone||b.gone)return false;let dx=b.x-a.x,dy=b.y-a.y;const radius=a.r+b.r,d2=dx*dx+dy*dy;if(d2>radius*radius)return false;let distance=Math.sqrt(d2);if(distance<1e-9){dx=1;dy=0;distance=1;}const nx=dx/distance,ny=dy/distance,inverse=1/a.mass+1/b.mass,overlap=Math.max(0,radius-(d2<1e-18?0:distance));if(overlap>0){const amount=(overlap+.001)/inverse*.85;a.x-=amount*nx/a.mass;a.y-=amount*ny/a.mass;b.x+=amount*nx/b.mass;b.y+=amount*ny/b.mass;}const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(relative>=0)return false;const impulse=-(1+restitution)*relative/inverse;a.vx-=impulse*nx/a.mass;a.vy-=impulse*ny/a.mass;b.vx+=impulse*nx/b.mass;b.vy+=impulse*ny/b.mass;return true;}
 function pocket(world:PhysicsWorld,b:Disc){if(b.gone)return true;if(CARROM_POCKETS.some(([x,y])=>(b.x-x)**2+(b.y-y)**2<CARROM.captureRadius**2)){b.gone=true;b.vx=0;b.vy=0;world.pocketed.push(b.id);return true;}return false;}
 /** Fixed 240 Hz substeps keep the fastest disc movement smaller than a radius;
  * broad-phase squared-distance rejection avoids tunnelling at maximum power. */
-export function stepCarrom(world:PhysicsWorld){if(world.done)return;const dt=CARROM.dt;world.steps++;
+export function stepCarrom(world:PhysicsWorld){if(world.done)return;if(world.physicsVersion===3){stepCarromFlow(world);return;}const dt=CARROM.dt;world.steps++;
  for(const b of world.balls){if(b.gone)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;if(pocket(world,b))continue;}
  const settleRails=(b:Disc)=>{
   if(b.gone||pocket(world,b))return;
@@ -66,7 +67,7 @@ export function simulateCarrom(before:readonly Disc[],seat:CarromSeat,shot:Carro
 export function returnDisc(balls:Disc[],id:string,kind:DiscKind){for(let ring=0;ring<15;ring++){const n=ring?Math.ceil(ring*7):1;for(let i=0;i<n;i++){const angle=i/n*Math.PI*2,x=500+ring*39*Math.cos(angle),y=500+ring*39*Math.sin(angle);if(x<110||x>890||y<110||y>890)continue;if(balls.every(b=>Math.hypot(b.x-x,b.y-y)>=b.r+CARROM.puckRadius+1)){balls.push(makeDisc(id,kind,x,y));return;}}}throw new Error('No legal return position on the carrom board.');}
 export function resolveCarromShot(previous:CarromState,seat:CarromSeat,shot:CarromShot,world:PhysicsWorld):CarromState{
  const s:CarromState={...previous,balls:cloneBalls(world.balls).filter(b=>!b.gone&&b.kind!=='striker'),potted:[previous.potted[0].slice(),previous.potted[1].slice()],log:previous.log.slice(),players:previous.players.map(p=>({...p}))},other=(1-seat)as CarromSeat,own=colorFor(seat),enemy=colorFor(other),ownIDs=world.pocketed.filter(id=>id.startsWith(own+'-')),enemyIDs=world.pocketed.filter(id=>id.startsWith(enemy+'-')),queen=world.pocketed.includes('queen'),foul=world.pocketed.includes('striker');
- s.sequence++;s.lastShot={sequence:s.sequence,seat,shot:{...shot},before:cloneBalls(previous.balls),duration:world.steps*CARROM.dt,...(world.physicsVersion===2?{physicsVersion:2 as const}:{}),pocketed:world.pocketed.slice()};
+ s.sequence++;s.lastShot={sequence:s.sequence,seat,shot:{...shot},before:cloneBalls(previous.balls),duration:world.steps*CARROM.dt,...(world.physicsVersion!==1?{physicsVersion:world.physicsVersion}:{}),pocketed:world.pocketed.slice()};
  s.potted[other].push(...enemyIDs);let keep=ownIDs.length>0&&!enemyIDs.length&&!foul,summary=`${s.players[seat]!.name}: ${ownIDs.length?`${ownIDs.length} ${own}`:'no own discs'}${enemyIDs.length?`, ${enemyIDs.length} opponent discs`:''}`;
  if(foul){for(const id of ownIDs)returnDisc(s.balls,id,own);const owed=s.potted[seat].pop();if(owed)returnDisc(s.balls,owed,own);summary+=' · striker foul, turn lost'+(owed?', one disc returned':'');}
  else s.potted[seat].push(...ownIDs);
@@ -81,9 +82,31 @@ export function resolveCarromShot(previous:CarromState,seat:CarromSeat,shot:Carr
  s.turn=keep?seat:other;s.log.push(summary+(s.phase==='finished'?` · ${s.players[s.winner!]!.name} wins!`:keep?' · shoot again':' · turn over'));s.log=s.log.slice(-40);return s;
 }
 export function applyCarromShot(s:CarromState,seat:CarromSeat,value:unknown):CarromState|null{const shot=parseCarromShot(value);if(s.phase!=='aiming'||s.turn!==seat||!shot||!canPlaceStriker(s.balls,shot.x,seat))return null;return resolveCarromShot(s,seat,shot,simulateCarrom(s.balls,seat,shot));}
-export interface AimGuide{points:{x:number;y:number}[];hit:string|null;normal:{x:number;y:number}|null}
-/** Ray-circle intersection for the striker, followed by cushion reflections. */
-export function carromAimGuide(balls:readonly Disc[],seat:CarromSeat,shot:CarromShot,bounces=2):AimGuide{let x:number=shot.x,y:number=strikerY(seat),dx=Math.cos(shot.angle),dy=Math.sin(shot.angle);const points=[{x,y}],low=CARROM.min+CARROM.strikerRadius,high=CARROM.max-CARROM.strikerRadius;for(let bounce=0;bounce<=bounces;bounce++){const tx=dx>1e-9?(high-x)/dx:dx<-1e-9?(low-x)/dx:Infinity,ty=dy>1e-9?(high-y)/dy:dy<-1e-9?(low-y)/dy:Infinity;let distance=Math.min(tx,ty),hit:Disc|null=null;for(const b of balls){if(b.gone||b.kind==='striker')continue;const ox=x-b.x,oy=y-b.y,dot=ox*dx+oy*dy,disc=dot*dot-(ox*ox+oy*oy-(b.r+CARROM.strikerRadius)**2);if(disc<0)continue;const t=-dot-Math.sqrt(disc);if(t>.01&&t<distance){distance=t;hit=b;}}if(!Number.isFinite(distance)||distance<-.1)break;x+=dx*distance;y+=dy*distance;points.push({x,y});if(hit){const n=Math.hypot(hit.x-x,hit.y-y);return{points,hit:hit.id,normal:{x:(hit.x-x)/n,y:(hit.y-y)/n}};}if(Math.abs(tx-ty)<1e-6){dx=-dx;dy=-dy;}else if(tx<ty)dx=-dx;else dy=-dy;x+=dx*.001;y+=dy*.001;}return{points,hit:null,normal:null};}
+export interface AimGuide{points:{x:number;y:number}[];hit:string|null;normal:{x:number;y:number}|null;puckPoints?:{x:number;y:number}[]}
+/** Radius-aware paths stop at a pocket or another disc. Cushion reflections
+ * share the equal-angle response used by current physics. */
+function traceCarromPath(balls:readonly Disc[],x:number,y:number,dx:number,dy:number,radius:number,bounces:number,ignore?:string):AimGuide{
+ const points=[{x,y}],low=CARROM.min+radius,high=CARROM.max-radius;
+ for(let bounce=0;bounce<=bounces;bounce++){
+  const tx=dx>1e-9?(high-x)/dx:dx<-1e-9?(low-x)/dx:Infinity,ty=dy>1e-9?(high-y)/dy:dy<-1e-9?(low-y)/dy:Infinity;
+  let distance=Math.min(tx,ty),hit:Disc|null=null,inPocket=false;
+  const intersect=(cx:number,cy:number,r:number)=>{const ox=x-cx,oy=y-cy,dot=ox*dx+oy*dy,disc=dot*dot-(ox*ox+oy*oy-r*r);return disc<0?Infinity:-dot-Math.sqrt(disc);};
+  for(const b of balls){if(b.gone||b.kind==='striker'||b.id===ignore)continue;const t=intersect(b.x,b.y,b.r+radius);if(t>.01&&t<distance){distance=t;hit=b;}}
+  for(const [px,py]of CARROM_POCKETS){const t=intersect(px,py,CARROM.captureRadius);if(t>.01&&t<distance){distance=t;hit=null;inPocket=true;}}
+  if(!Number.isFinite(distance)||distance<-.1)break;
+  x+=dx*distance;y+=dy*distance;points.push({x,y});
+  if(inPocket)return{points,hit:null,normal:null};
+  if(hit){const n=Math.hypot(hit.x-x,hit.y-y);return{points,hit:hit.id,normal:{x:(hit.x-x)/n,y:(hit.y-y)/n}};}
+  if(Math.abs(tx-ty)<1e-6){dx=-dx;dy=-dy;}else if(tx<ty)dx=-dx;else dy=-dy;
+  x+=dx*.001;y+=dy*.001;
+ }
+ return{points,hit:null,normal:null};
+}
+export function carromAimGuide(balls:readonly Disc[],seat:CarromSeat,shot:CarromShot,bounces=2):AimGuide{
+ const guide=traceCarromPath(balls,shot.x,strikerY(seat),Math.cos(shot.angle),Math.sin(shot.angle),CARROM.strikerRadius,bounces);
+ if(guide.hit&&guide.normal){const b=balls.find(b=>b.id===guide.hit)!;guide.puckPoints=traceCarromPath(balls,b.x,b.y,guide.normal.x,guide.normal.y,b.r,2,b.id).points;}
+ return guide;
+}
 export function carromBotShot(s:CarromState,seat:CarromSeat,level:Level='normal'):CarromShot{
  const targets=s.balls.filter(b=>b.kind===colorFor(seat)||s.variant==='carrom'&&b.kind==='queen'&&s.pendingQueen===null),candidates:{shot:CarromShot;quality:number}[]=[];
  for(const ball of targets)for(const [px,py]of CARROM_POCKETS){const pd=Math.hypot(px-ball.x,py-ball.y),nx=(px-ball.x)/pd,ny=(py-ball.y)/pd,gx=ball.x-nx*(ball.r+CARROM.strikerRadius+.2),gy=ball.y-ny*(ball.r+CARROM.strikerRadius+.2);

@@ -33,10 +33,11 @@ describe('smart Rummy hand sort', () => {
 });
 
 describe('Rummy round announcements', () => {
-  const room = (announcement?: { kind:'knock'|'gin'|'out';seat:number;deadwood?:number }, note='') => ({code:'ABCD1234',round:3,status:'playing',phase:'roundOver',players:[{name:'Alice'},{name:'Bob'}],roundResult:{winner:0,points:[25,0],note,announcement}} as RoomView);
+  const room = (announcement?: { kind:'knock'|'gin'|'big-gin'|'out';seat:number;deadwood?:number }, note='') => ({code:'ABCD1234',round:3,status:'playing',phase:'roundOver',players:[{name:'Alice'},{name:'Bob'}],roundResult:{winner:0,points:[25,0],note,announcement}} as RoomView);
   it('announces the knocker rather than the undercut winner', () => {
     expect(rummyAnnouncement(room({kind:'knock',seat:1,deadwood:7}))).toMatchObject({title:'KNOCK!',name:'Bob',detail:'Undercut by Alice'});
     expect(rummyAnnouncement(room({kind:'gin',seat:0}))).toMatchObject({title:'GIN!',name:'Alice'});
+    expect(rummyAnnouncement(room({kind:'big-gin',seat:1,deadwood:0}))).toMatchObject({title:'BIG GIN!',name:'Bob',detail:'All 11 cards melded.'});
     expect(rummyAnnouncement(room({kind:'out',seat:1}))).toMatchObject({title:'WENT OUT!',name:'Bob'});
   });
   it('supports legacy completed tables, but never celebrates an exhausted or abandoned round', () => {

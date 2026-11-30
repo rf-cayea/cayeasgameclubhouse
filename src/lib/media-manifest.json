@@ -1,0 +1,272 @@
+{
+  "hd/card-art/grove.webp": {
+    "path": "public/card-art/grove.webp",
+    "bytes": 373108,
+    "sha256": "c9736340a350941e9ccf0c2666e1fa237d3a56bdeec8d8b1c2aaf52c4f1fb6bc",
+    "type": "image/webp"
+  },
+  "hd/card-art/egypt.webp": {
+    "path": "public/card-art/egypt.webp",
+    "bytes": 250730,
+    "sha256": "ef835becdaa52a370cf6530f2e655eef3ec3328040d54868dfecf27f2a2e4286",
+    "type": "image/webp"
+  },
+  "hd/card-art/deco.webp": {
+    "path": "public/card-art/deco.webp",
+    "bytes": 299384,
+    "sha256": "80e961581b4dd059fdb289d84a89413680e2afde3ad87ef0755fa5ca4ee3e4d2",
+    "type": "image/webp"
+  },
+  "hd/card-art/sultanate.webp": {
+    "path": "public/card-art/sultanate.webp",
+    "bytes": 355678,
+    "sha256": "07ba9dc3617a355ac0eefa39cddca507e92cc9513bca213897e317e40b124bbc",
+    "type": "image/webp"
+  },
+  "hd/card-art/four-color.webp": {
+    "path": "public/card-art/four-color.webp",
+    "bytes": 271962,
+    "sha256": "a336f9251ffe826b0fb42b91c70ce11f58ff5771baccc89051b340d3f01578b2",
+    "type": "image/webp"
+  },
+  "hd/card-art/standard.webp": {
+    "path": "public/card-art/standard.webp",
+    "bytes": 170772,
+    "sha256": "cc2373e401d8436fb494c12cabc6defcc730f462e655c91578586af78cda7c44",
+    "type": "image/webp"
+  },
+  "hd/card-art/merfolk.webp": {
+    "path": "public/card-art/merfolk.webp",
+    "bytes": 289292,
+    "sha256": "89565a0d973c1dffde6666a6315689039fa19b68fb10b971867d1b8a9663e457",
+    "type": "image/webp"
+  },
+  "hd/card-art/rome.webp": {
+    "path": "public/card-art/rome.webp",
+    "bytes": 565414,
+    "sha256": "c6e29d04f6af50caa23f3e1ec3e558e43b9a6cd7247ae5c4e1f523e1d9b56224",
+    "type": "image/webp"
+  },
+  "hd/card-art/chinese.webp": {
+    "path": "public/card-art/chinese.webp",
+    "bytes": 301814,
+    "sha256": "4137e491cf6832b04700a9a73963fa3c615d691180a0eadd6eaa5f6505ea134f",
+    "type": "image/webp"
+  },
+  "hd/card-art/heritage.webp": {
+    "path": "public/card-art/heritage.webp",
+    "bytes": 346892,
+    "sha256": "b8daee66edffccdb3117eb28e36ddd4e63a7b6c570723b31c0fcaf5efe0bd1dc",
+    "type": "image/webp"
+  },
+  "hd/card-art/indigenous.webp": {
+    "path": "public/card-art/indigenous.webp",
+    "bytes": 619598,
+    "sha256": "8dd8f47b2073e401eff6c73cc1eebae8894329f04d6dfc5fd6c0e6ab8c992630",
+    "type": "image/webp"
+  },
+  "hd/card-art/atlas.webp": {
+    "path": "public/card-art/atlas.webp",
+    "bytes": 325894,
+    "sha256": "d79a7e8f0efc026c588391fa4db6fcc5788262f7314005f3a7d283ddda62f1eb",
+    "type": "image/webp"
+  },
+  "hd/card-art/fantasy.webp": {
+    "path": "public/card-art/fantasy.webp",
+    "bytes": 311432,
+    "sha256": "0ca8a7fb67325d0a86cf8473cad155e65a8627d7ef282c670eb1e36b1ed3a0e7",
+    "type": "image/webp"
+  },
+  "hd/card-art/ember.webp": {
+    "path": "public/card-art/ember.webp",
+    "bytes": 352442,
+    "sha256": "b34fc6a7cc112dab64fc89e691b016edcbac0c892d977fa36696ae57671c8644",
+    "type": "image/webp"
+  },
+  "hd/card-art/scifi.webp": {
+    "path": "public/card-art/scifi.webp",
+    "bytes": 266870,
+    "sha256": "9699f7d62a4c6ad6ea30ffd5869f53209774bbf0e87c0ff5a16311e865356b5a",
+    "type": "image/webp"
+  },
+  "hd/branding/cayea-digital.webp": {
+    "path": "public/branding/cayea-digital.webp",
+    "bytes": 23314,
+    "sha256": "a8ca723a905f8e7b8f865cffd1b6e3db906c80a27a558cc456bc666d71dd3f3f",
+    "type": "image/webp"
+  },
+  "hd/branding/clubhouse-logo-128.webp": {
+    "path": "public/branding/clubhouse-logo-128.webp",
+    "bytes": 9100,
+    "sha256": "8a9ccf0c2e23a9d97394e35ab07cea48b0eb37e85a73f0a7a8fbb904a9cc6544",
+    "type": "image/webp"
+  },
+  "hd/branding/clubhouse-logo.webp": {
+    "path": "public/branding/clubhouse-logo.webp",
+    "bytes": 246336,
+    "sha256": "f746200d814a12a57988cd3c839f57ec1a3d4116294fc19344de3b4142cd0e26",
+    "type": "image/webp"
+  },
+  "hd/branding/card-guru-color.webp": {
+    "path": "public/branding/card-guru-color.webp",
+    "bytes": 98036,
+    "sha256": "0d3a274e6f1dca148f225c42a4431ad3270ac8f4f625d2c105b4cf68444cb7cf",
+    "type": "image/webp"
+  },
+  "hd/branding/card-guru-mono.webp": {
+    "path": "public/branding/card-guru-mono.webp",
+    "bytes": 100100,
+    "sha256": "6acc77709b808933f083744808bf9e1372caabea95e7d6d67a5317e915439132",
+    "type": "image/webp"
+  },
+  "hd/rummy-art/table-classic.webp": {
+    "path": "public/rummy-art/table-classic.webp",
+    "bytes": 74186,
+    "sha256": "182eaccfe1512297a8697455892e68435d247d80ec82ac48fd9c677253c6c3cc",
+    "type": "image/webp"
+  },
+  "hd/rummy-art/table-burgundy.webp": {
+    "path": "public/rummy-art/table-burgundy.webp",
+    "bytes": 70128,
+    "sha256": "5e55aeaaea71a5548e815844c497c53d0737768bbc638f4955f1fc13d7e2c870",
+    "type": "image/webp"
+  },
+  "hd/rummy-art/table-riviera.webp": {
+    "path": "public/rummy-art/table-riviera.webp",
+    "bytes": 93088,
+    "sha256": "554e8a39f7623a1b637f761850ad760e05867d34582bae7faf9ab161d1c46625",
+    "type": "image/webp"
+  },
+  "hd/rummy-art/table-sapphire.webp": {
+    "path": "public/rummy-art/table-sapphire.webp",
+    "bytes": 39072,
+    "sha256": "ada1d55118c7993ab40aa4d88af616ae90550e2b3e5895a56b103f2561051022",
+    "type": "image/webp"
+  },
+  "downloads/Cayeas-Game-Clubhouse-Setup-x64.exe": {
+    "path": "native/out/Cayeas-Game-Clubhouse-Setup-x64.exe",
+    "bytes": 534422,
+    "sha256": "083bd20c36c907ce0adfcd6c7302fda03153430fae8ee3e6b4ec34ca98d26634",
+    "type": "application/vnd.microsoft.portable-executable"
+  },
+  "downloads/cayeas-game-clubhouse_0.2.0_amd64.deb": {
+    "path": "native/out/cayeas-game-clubhouse_0.2.0_amd64.deb",
+    "bytes": 132024,
+    "sha256": "b098d3ef52b13cedc4d3b32380e40b7b1fc519b93c9a2cd3c82e5d6b4e8267a7",
+    "type": "application/vnd.debian.binary-package"
+  },
+  "sharing/3-gems.jpg": {
+    "path": "public/sharing/3-gems.jpg",
+    "bytes": 74599,
+    "sha256": "3c9b64fb2c6e9b379516ff07b2231d1b80b25a2fe80784d6c3a9fa2f8ff06a00",
+    "type": "image/jpeg"
+  },
+  "sharing/backgammon.jpg": {
+    "path": "public/sharing/backgammon.jpg",
+    "bytes": 76348,
+    "sha256": "a80d006ea3742ad2afc86bbfd86012a485749d5a60b7b28abf086a3f2f3dac08",
+    "type": "image/jpeg"
+  },
+  "sharing/carrom.jpg": {
+    "path": "public/sharing/carrom.jpg",
+    "bytes": 54542,
+    "sha256": "670acd7a2bb2ccfea68dbd05d81fa2a735b7bcb511d52865e305e45203ef211f",
+    "type": "image/jpeg"
+  },
+  "sharing/crazy-eights.jpg": {
+    "path": "public/sharing/crazy-eights.jpg",
+    "bytes": 39115,
+    "sha256": "a8e1faedf6870e4a61cf5aead99d4fd211f0e2406a79276adcb493ab13b9c776",
+    "type": "image/jpeg"
+  },
+  "sharing/crown-chance.jpg": {
+    "path": "public/sharing/crown-chance.jpg",
+    "bytes": 51817,
+    "sha256": "3f4a810275d81a214defb95c4d6c2f341dee426d6922c95fea94cdd86b86cddd",
+    "type": "image/jpeg"
+  },
+  "sharing/crown-court.jpg": {
+    "path": "public/sharing/crown-court.jpg",
+    "bytes": 51000,
+    "sha256": "247ad58b74ca18c38d3284011d36442f1edd9f82b34abf34610db2fdce088686",
+    "type": "image/jpeg"
+  },
+  "sharing/dominoes.jpg": {
+    "path": "public/sharing/dominoes.jpg",
+    "bytes": 37820,
+    "sha256": "c0fda9002dc564d7509c12e1f317f65575af5fc640f5a95b1666cec44c5093ea",
+    "type": "image/jpeg"
+  },
+  "sharing/faith-3.jpg": {
+    "path": "public/sharing/faith-3.jpg",
+    "bytes": 65344,
+    "sha256": "0593f09f33f910ac70fc4d806f49be1e20636fac1df523e2d4db01c60fa0bc60",
+    "type": "image/jpeg"
+  },
+  "sharing/farkle.jpg": {
+    "path": "public/sharing/farkle.jpg",
+    "bytes": 45679,
+    "sha256": "f3040e91fe3a9aa1e513b27a523d47b4ecafc9f9f0bb2e85eb24c3fce79785c7",
+    "type": "image/jpeg"
+  },
+  "sharing/five-dice.jpg": {
+    "path": "public/sharing/five-dice.jpg",
+    "bytes": 49234,
+    "sha256": "c9d4c4a61b4fff6bd4f63681c0f2af70b3d6abe8830071fb37bb7c03c5e0e319",
+    "type": "image/jpeg"
+  },
+  "sharing/hearts.jpg": {
+    "path": "public/sharing/hearts.jpg",
+    "bytes": 49876,
+    "sha256": "ccd2d4167ca00da90bbc9f416f36307e164154a1429cb4cb2c390da863cbe558",
+    "type": "image/jpeg"
+  },
+  "sharing/poker.jpg": {
+    "path": "public/sharing/poker.jpg",
+    "bytes": 69783,
+    "sha256": "464c5d006915b570f438a4918fde6ad5895324c8b6da87cbc853120de558470a",
+    "type": "image/jpeg"
+  },
+  "sharing/rummy.jpg": {
+    "path": "public/sharing/rummy.jpg",
+    "bytes": 106646,
+    "sha256": "5ab3713652ee04adacca3cf14ed3c0554c1df6f968392ab0182378f76507adc0",
+    "type": "image/jpeg"
+  },
+  "sharing/spades.jpg": {
+    "path": "public/sharing/spades.jpg",
+    "bytes": 115737,
+    "sha256": "020090abc47c3f6bb037a9b04a9ed39bab84bfcd8782acac01177cb68e638cf9",
+    "type": "image/jpeg"
+  },
+  "decks/fantasy-four-kingdoms/clubs.png": {
+    "path": "art/fantasy-four-kingdoms/clubs.png",
+    "bytes": 723167,
+    "sha256": "e5c1196afbec42118d5322937aec79643386ca8b184092dcab99c54fe3f7052a",
+    "type": "image/png"
+  },
+  "decks/fantasy-four-kingdoms/diamonds.png": {
+    "path": "art/fantasy-four-kingdoms/diamonds.png",
+    "bytes": 860044,
+    "sha256": "731d60444bfa23823a25c7e177d65394247f7f5282c471563ceb3c2ad31d3e0f",
+    "type": "image/png"
+  },
+  "decks/fantasy-four-kingdoms/spades.png": {
+    "path": "art/fantasy-four-kingdoms/spades.png",
+    "bytes": 717847,
+    "sha256": "3c7b06fda99db456ffad2887f91284ea158e260d5c998bed49c818a070adc537",
+    "type": "image/png"
+  },
+  "decks/fantasy-four-kingdoms/hearts.jpg": {
+    "path": "art/fantasy-four-kingdoms/hearts.jpg",
+    "bytes": 749137,
+    "sha256": "8e569b201abb938df3562e73cb03a373f3cff24936f3888e9209921eee3c36dd",
+    "type": "image/jpeg"
+  },
+  "decks/fantasy-four-kingdoms/jokers.png": {
+    "path": "art/fantasy-four-kingdoms/jokers.png",
+    "bytes": 616907,
+    "sha256": "7639915b5e4b311830b23cacf7a095cdc4bfde712b003064a09c5c5068717803",
+    "type": "image/png"
+  }
+}

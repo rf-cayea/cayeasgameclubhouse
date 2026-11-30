@@ -1,5 +1,6 @@
+import {RANKED_WIN_SQL,rankedWinRows} from './leaderboards';
+import {DAILY_COMPLETION_SQL,dailyCompletionRows} from './daily-completions';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { settlePresence, touchSeat, type PresenceSeat } from './room-presence';
 import type { D1Binding, D1Statement } from './database';
 import type { Identity } from './rooms';
 import { RummyError } from '../src/lib/rummy-protocol';
@@ -10,8 +11,8 @@ import { applyFiveDiceMove, fiveDiceBotMove, fiveDiceTotals, newFiveDice, parseF
 import type { FiveDiceCommand, FiveDiceOptions, FiveDiceRoomView } from '../src/lib/five-dice-protocol';
 import { FIVE_DICE_PARTY, fiveDiceRewardTier, fiveDiceWinner, type FiveDiceMatchReward } from '../src/lib/five-dice-rewards';
 
-interface Member extends PresenceSeat { id: string; name: string; ready: boolean; seat: number }
-interface Room { cratePolicy?:number; code: string; matchId: string; owner: string; options: FiveDiceOptions; members: Member[]; state: FiveDiceState | null; revision: number; status: FiveDiceRoomView['status']; createdAt: number; updatedAt: number }
+interface Member { id: string; principal: string; name: string; ready: boolean; seat: number }
+interface Room { dailyTracking?:boolean; cratePolicy?:number; code: string; matchId: string; owner: string; options: FiveDiceOptions; members: Member[]; state: FiveDiceState | null; revision: number; status: FiveDiceRoomView['status']; createdAt: number; updatedAt: number }
 interface StoredRequest { payload: string; response: string }
 export interface FiveDiceCommandResult { view: FiveDiceRoomView; changed: boolean }
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -115,7 +116,7 @@ export class FiveDiceRoomStore {
     if(!eligible)return none('Online reward games require every player to be signed in.');
     const tier=room.options.mode==='bot'?room.options.level:'humans',amount=CARD_WIN_POINTS[tier];
     if(room.status==='finished') {
-      const evidence=this.evidence(room);
+    const evidence=this.evidence(room);
       if(!evidence)return none(room.state?.winners.length!==1?'The match is a tie. No win points are awarded.':'Only an eligible human winner earns Quintsee points.');
       if(evidence.players[evidence.winner!]!.user_id!==id)return none('Only the match winner earns Quintsee points.');
       const source=`five-dice:win:${room.matchId}`,paid=await this.first<{amount:number}>('SELECT amount FROM economy_ledger WHERE user_id=? AND source=?',id,source);
@@ -132,9 +133,7 @@ export class FiveDiceRoomStore {
       }),state:room.state,reward:await this.reward(room,principal)};
   }
   async get(code:string,principal:string,owned?:readonly string[]) {
-    const room=await this.load(code);this.member(room,principal);
-    if(settlePresence(room,principal,this.now()))await this.stmt("UPDATE five_dice_rooms SET data=? WHERE code=? AND json_extract(data,'$.revision')=?",JSON.stringify(room),code,room.revision).run();
-    await this.partyAccess(principal,room.options,owned);return this.view(room,principal);
+    const room=await this.load(code);this.member(room,principal);await this.partyAccess(principal,room.options,owned);return this.view(room,principal);
   }
   private prior(principal:string,requestId:string) {return this.first<StoredRequest>('SELECT payload,response FROM five_dice_requests WHERE principal=? AND request_id=?',principal,requestId);}
   private async repeated(identity:Identity,command:FiveDiceCommand,payload:string,prior:StoredRequest):Promise<FiveDiceCommandResult> {
@@ -152,11 +151,10 @@ export class FiveDiceRoomStore {
       const active=await this.first<{n:number}>("SELECT count(*) AS n FROM five_dice_rooms WHERE json_extract(data,'$.updatedAt')>?",this.now()-86400000);
       if(Number(active?.n??0)>=5000)throw new RummyError('Quintsee is busy. Please try again later.',503);
       let code:string;do {code=randomBytes(4).toString('hex').toUpperCase();}while(await this.first('SELECT code FROM five_dice_rooms WHERE code=?',code));
-      oldRevision=0;room={code,cratePolicy:2,matchId:randomUUID(),owner:identity.principal,options:command.options,members:[{id:randomUUID(),principal:identity.principal,name:command.name,seat:0,ready:true,seenAt:this.now()}],state:null,revision:1,status:'waiting',createdAt:this.now(),updatedAt:this.now()};
+      oldRevision=0;room={code,dailyTracking:true,cratePolicy:2,matchId:randomUUID(),owner:identity.principal,options:command.options,members:[{id:randomUUID(),principal:identity.principal,name:command.name,seat:0,ready:true}],state:null,revision:1,status:'waiting',createdAt:this.now(),updatedAt:this.now()};
       if(command.options.mode==='bot')this.start(room);
     } else {
       room=await this.load(command.code);oldRevision=room.revision;
-      touchSeat(room.members,identity.principal,this.now());
       if(command.operation!=='leave')await this.partyAccess(identity.principal,room.options,identity.owned);
       if(command.operation==='join') {
         const present=room.members.find(member=>member.principal===identity.principal);
@@ -164,7 +162,7 @@ export class FiveDiceRoomStore {
           if(room.options.mode!=='online'||room.status!=='waiting')throw new RummyError('This table is no longer accepting players.',409,'table_closed');
           if(room.members.length>=room.options.seats)throw new RummyError('This table is full.',409,'table_full');
           const seat=Array.from({length:room.options.seats},(_,seat)=>seat).find(seat=>!room.members.some(member=>member.seat===seat))!;
-          room.members.push({id:randomUUID(),principal:identity.principal,name:command.name,seat,ready:false,seenAt:this.now()});
+          room.members.push({id:randomUUID(),principal:identity.principal,name:command.name,seat,ready:false});
         }
       } else {
         const me=this.member(room,identity.principal);
@@ -202,7 +200,9 @@ export class FiveDiceRoomStore {
     const statements:D1Statement[]=[this.stmt("INSERT INTO command_guards(valid) SELECT CASE WHEN COALESCE((SELECT json_extract(data,'$.revision') FROM five_dice_rooms WHERE code=?),0)=? THEN 1 ELSE 0 END",room.code,oldRevision),
       this.stmt('INSERT INTO five_dice_rooms(code,data) VALUES(?,?) ON CONFLICT(code) DO UPDATE SET data=excluded.data',room.code,JSON.stringify(room)),
       this.stmt('INSERT INTO five_dice_requests(principal,request_id,payload,response,created_at) VALUES(?,?,?,?,?)',identity.principal,command.requestId,payload,JSON.stringify(result),this.now())];
+    for(const row of dailyCompletionRows('five-dice',room.matchId,room.options.mode,Boolean(room.dailyTracking&&room.status==='finished'),room.members,this.now()))statements.push(this.stmt(DAILY_COMPLETION_SQL,...row));
     const evidence=this.evidence(room);
+    if(room.dailyTracking&&evidence&&evidence.winner!==null)for(const row of rankedWinRows('five-dice',room.matchId,room.options.mode,[evidence.players[evidence.winner]!.user_id],this.now()))statements.push(this.stmt(RANKED_WIN_SQL,...row));
     if(evidence)statements.push(this.stmt('INSERT OR IGNORE INTO five_dice_rewards(match_id,room_code,payload,created_at) VALUES(?,?,?,?)',room.matchId,room.code,JSON.stringify(evidence),this.now()));
     statements.push(this.stmt('DELETE FROM command_guards'));
     try {await this.binding.batch(statements);}catch(error) {

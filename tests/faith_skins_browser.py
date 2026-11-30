@@ -79,14 +79,14 @@ with sync_playwright() as p:
     store.screenshot(path=str(images / 'store-desktop.png'))
     # Cancelling costs nothing. Two rapid confirms must still send one purchase.
     first = page.get_by_role('article', name='Moonlit Celestial', exact=True)
-    first.get_by_role('button', name='Buy · 300 Cash', exact=True).click()
+    first.get_by_role('button', name='Buy · 300 CH Cash', exact=True).click()
     page.get_by_role('dialog').get_by_role('button', name='Cancel', exact=True).click()
     assert fixture.wallets[ADMIN]['points'] == 1400
     for id, name, price in SKINS:
         page.goto(args.base_url + '/store')
         card = page.get_by_role('article', name=name, exact=True)
-        expect(card.get_by_role('button', name=f'Buy · {price} Cash', exact=True)).to_be_enabled()
-        card.get_by_role('button', name=f'Buy · {price} Cash', exact=True).click()
+        expect(card.get_by_role('button', name=f'Buy · {price} CH Cash', exact=True)).to_be_enabled()
+        card.get_by_role('button', name=f'Buy · {price} CH Cash', exact=True).click()
         page.get_by_role('dialog').get_by_role('button', name='Confirm purchase', exact=True).evaluate('(node) => {node.click(); node.click();}')
         expect(card.get_by_role('button', name='Equip skin', exact=True)).to_be_enabled()
         card.get_by_role('button', name='Equip skin', exact=True).click()
@@ -124,7 +124,7 @@ with sync_playwright() as p:
     context = fixture.context(browser, MEMBER, 1440)
     page = context.new_page(); page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(args.base_url + '/store')
-    expect(page.get_by_role('article', name='Moonlit Celestial', exact=True).get_by_role('button', name='Buy · 300 Cash', exact=True)).to_be_disabled()
+    expect(page.get_by_role('article', name='Moonlit Celestial', exact=True).get_by_role('button', name='Buy · 300 CH Cash', exact=True)).to_be_disabled()
     page.get_by_role('button', name='Sign out', exact=True).click()
     expect(page.get_by_role('region', name='The Faith 3 atelier').get_by_role('link', name='Sign in to collect')).to_have_count(3)
     context.close()

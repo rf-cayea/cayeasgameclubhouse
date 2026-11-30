@@ -16,3 +16,40 @@
 @media(max-height:500px){.rummy-call-offer{top:20%;padding:8px;max-width:320px}.rummy-call-offer>strong{font-size:19px}.rummy-call-offer p{font-size:10px}.rummy-call-offer button{min-height:30px}.rummy-call-offer>div{margin:6px 0}}
 
 @media(max-width:600px){.rummy-meld-cards figure{width:clamp(44px,13vw,60px)}}
+
+/* A quick gold title for Gin and a longer blue-and-gold finish for Big Gin. */
+.rummy-announcement[data-call="gin"] .rummy-announcement-card strong,
+.rummy-learn-coach .rummy-gin-title[data-call="gin"] {
+  color: #ffe8a5;
+  animation: rummy-gin-lettering .7s ease-out both;
+}
+.rummy-announcement[data-call="big-gin"] .rummy-announcement-card {
+  border-color: #c4e8ff;
+  background: radial-gradient(ellipse at 50% 5%, #244f71, #151e39 75%);
+  box-shadow: 0 12px 60px #000a, 0 0 42px #79c8ff77;
+}
+.rummy-announcement[data-call="big-gin"] .rummy-announcement-card::before {
+  border-color: #c4e8ff;
+  animation-duration: 1.15s;
+}
+.rummy-announcement[data-call="big-gin"] .rummy-announcement-card strong,
+.rummy-learn-coach .rummy-gin-title[data-call="big-gin"] {
+  color: #fff0b7;
+  text-shadow: 0 2px 0 #5b4c70, 0 0 24px #a0dcff99;
+  animation: rummy-big-gin-lettering 1.05s cubic-bezier(.15,.72,.24,1) both;
+}
+@keyframes rummy-gin-lettering {
+  from { opacity: .4; transform: scale(.86); }
+  55% { opacity: 1; transform: scale(1.08); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rummy-big-gin-lettering {
+  from { opacity: .25; transform: translateY(10px) scale(.78); letter-spacing: .1em; }
+  50% { opacity: 1; transform: translateY(-3px) scale(1.08); }
+  to { opacity: 1; transform: none; letter-spacing: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rummy-announcement[data-call] .rummy-announcement-card strong,
+  .rummy-announcement[data-call] .rummy-announcement-card::before,
+  .rummy-learn-coach .rummy-gin-title[data-call] { animation: none; }
+}

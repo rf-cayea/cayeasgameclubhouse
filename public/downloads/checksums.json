@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "artifacts": [
+    {
+      "filename": "Cayeas-Game-Clubhouse-Setup-x64.exe",
+      "bytes": 534422,
+      "sha256": "083bd20c36c907ce0adfcd6c7302fda03153430fae8ee3e6b4ec34ca98d26634"
+    },
+    {
+      "filename": "cayeas-game-clubhouse_0.2.0_amd64.deb",
+      "bytes": 132024,
+      "sha256": "b098d3ef52b13cedc4d3b32380e40b7b1fc519b93c9a2cd3c82e5d6b4e8267a7"
+    }
+  ]
+}

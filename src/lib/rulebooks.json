@@ -1,0 +1,87 @@
+[
+  {
+    "slug": "rummy",
+    "title": "Rummy+",
+    "category": "Cards"
+  },
+  {
+    "slug": "go-fish",
+    "title": "Go Fish",
+    "category": "Cards"
+  },
+  {
+    "slug": "canasta",
+    "title": "Canasta",
+    "category": "Cards"
+  },
+  {
+    "slug": "spades",
+    "title": "Spades",
+    "category": "Cards"
+  },
+  {
+    "slug": "crazy-eights",
+    "title": "Crazy Eights",
+    "category": "Cards"
+  },
+  {
+    "slug": "hearts",
+    "title": "Hearts",
+    "category": "Cards"
+  },
+  {
+    "slug": "poker",
+    "title": "Poker+",
+    "category": "Cards"
+  },
+  {
+    "slug": "cribbage",
+    "title": "Cribbage",
+    "category": "Cards"
+  },
+  {
+    "slug": "solitaire",
+    "title": "Card Solitaire",
+    "category": "Cards"
+  },
+  {
+    "slug": "farkle",
+    "title": "Farkle",
+    "category": "Dice"
+  },
+  {
+    "slug": "five-dice",
+    "title": "Quintsee",
+    "category": "Dice"
+  },
+  {
+    "slug": "dominoes",
+    "title": "Dominoes",
+    "category": "Boards and tiles"
+  },
+  {
+    "slug": "mancala",
+    "title": "Mancala",
+    "category": "Boards and tiles"
+  },
+  {
+    "slug": "backgammon",
+    "title": "Backgammon and Nackgammon",
+    "category": "Boards and tiles"
+  },
+  {
+    "slug": "billiards",
+    "title": "Billiards",
+    "category": "Table sports"
+  },
+  {
+    "slug": "carrom",
+    "title": "Carrom and Disc Pool",
+    "category": "Table sports"
+  },
+  {
+    "slug": "mahjong",
+    "title": "Mahjong Solitaire",
+    "category": "Boards and tiles"
+  }
+]

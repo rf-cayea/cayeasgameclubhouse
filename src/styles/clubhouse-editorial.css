@@ -1,0 +1,96 @@
+.clubhouse-editorial {
+  width: min(1040px, 100% - 2rem);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 3.5rem) 0 max(5rem, env(safe-area-inset-bottom));
+  color: #edf0ff;
+}
+.clubhouse-editorial-hero {
+  display: grid;
+  gap: .9rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border: 1px solid #584676;
+  border-radius: 1.25rem;
+  background: linear-gradient(125deg, #292040, #181d30 70%);
+}
+.clubhouse-editorial-hero h1 {
+  margin: 0;
+  color: #fff4d6;
+  font-size: clamp(1.95rem, 5vw, 3.2rem);
+  line-height: 1.08;
+}
+.clubhouse-editorial-hero p, .clubhouse-project p {
+  margin: 0;
+  color: #d2d7e9;
+  line-height: 1.6;
+}
+.clubhouse-studio-hero {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.clubhouse-studio-hero p { margin-top: .85rem; }
+.clubhouse-studio-hero .company-logo {
+  width: clamp(3.5rem, 17vw, 8rem);
+  height: auto;
+}
+.clubhouse-editorial-hero .secondary-button { justify-self: start; }
+.clubhouse-project-grid, .clubhouse-release-list {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+.clubhouse-project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.clubhouse-project, .clubhouse-release-list details {
+  min-width: 0;
+  border: 1px solid #424b67;
+  border-radius: 1rem;
+  background: #181e2e;
+  scroll-margin-top: 5.5rem;
+}
+.clubhouse-project {
+  display: grid;
+  gap: .7rem;
+  align-content: start;
+  padding: clamp(1.15rem, 3vw, 1.6rem);
+}
+.clubhouse-project h2 {
+  margin: 0;
+  font-size: clamp(1.3rem, 3vw, 1.65rem);
+  color: #fff4d6;
+}
+.clubhouse-project .clubhouse-project-type, .clubhouse-release-meta {
+  color: #dcbfeb;
+  font-size: .88rem;
+  font-weight: 650;
+}
+.clubhouse-editorial a:not(.secondary-button), .clubhouse-home-links a {
+  color: #e6c9ff;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.clubhouse-editorial :is(a, summary):focus-visible, .clubhouse-home-links a:focus-visible {
+  outline: 2px solid #ffdb9d;
+  outline-offset: 3px;
+}
+.clubhouse-editorial-footer { line-height: 1.65; color: #d2d7e9; }
+.clubhouse-release-list summary {
+  padding: 1.05rem 1.2rem;
+  cursor: pointer;
+}
+.clubhouse-release-list summary > span { display: inline-grid; gap: .35rem; }
+.clubhouse-release-meta { display: flex; flex-wrap: wrap; gap: .35rem .8rem; }
+.clubhouse-release-title { color: #fff4d6; font-size: 1.2rem; font-weight: 720; }
+.clubhouse-release-summary { color: #d2d7e9; line-height: 1.5; }
+.clubhouse-release-body {
+  padding: .9rem 1.2rem 1.2rem;
+  border-top: 1px solid #363f57;
+  line-height: 1.6;
+}
+.clubhouse-release-body ul { margin: 0 0 .8rem; padding-inline-start: 1.3rem; }
+.clubhouse-release-body li + li { margin-top: .5rem; }
+.clubhouse-home-links { display: flex; flex-wrap: wrap; gap: .55rem 1rem; margin-top: .8rem; }
+.clubhouse-project:target, .clubhouse-release-list details:target { border-color: #c197ef; }
+@media (max-width: 620px) {
+  .clubhouse-project-grid, .clubhouse-studio-hero { grid-template-columns: 1fr; }
+  .clubhouse-studio-hero .company-logo { grid-row: 1; }
+  .clubhouse-release-list summary > span { display: grid; }
+}

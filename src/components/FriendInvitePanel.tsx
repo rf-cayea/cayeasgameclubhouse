@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useSocialResource, useSocialAction } from '@/lib/social';
+import { SOCIAL_GAME_NAMES } from '@/lib/social-protocol';
 import type { FriendsView, InvitesView, SocialGame, GameInvite } from '@/lib/social-protocol';
 import { SocialFeedback, SocialSignIn } from './PlayerProfileCard';
 
@@ -25,8 +26,8 @@ export function GameInvitations({ userId }: { userId: string }) {
   const invites = useSocialResource<InvitesView>('/api/social/invites', userId), action = useSocialAction(userId);
   function card(invite: GameInvite, incoming: boolean) {
     const other = incoming ? invite.sender : invite.recipient;
-    return <article className="social-invitation" key={invite.id}><p><Link to="/players/$playerId" params={{ playerId: other.userId }}>@{other.gamerName}</Link> · {invite.game === 'rummy' ? 'Rummy+' : 'Spades'} · <span className="font-mono">{invite.code}</span></p><p className="social-subtle">{invite.status} · expires {new Date(invite.expiresAt).toLocaleTimeString()}</p>{!invite.available && <p className="social-subtle">{invite.reason || 'This table is unavailable.'}</p>}<div className="social-player-actions">
-      {incoming && invite.status === 'pending' && <><button className="btn-gold" disabled={action.busy || !invite.available} onClick={() => void action.run({ operation: 'accept_invite', inviteId: invite.id }, 'Invitation accepted. Open the table to choose your seat.')}>Accept invitation</button><button className="btn-ghost-gold" disabled={action.busy} onClick={() => void action.run({ operation: 'decline_invite', inviteId: invite.id }, 'Invitation declined.')}>Decline invitation</button></>}
+    return <article className="social-invitation" key={invite.id}><p><Link to="/players/$playerId" params={{ playerId: other.userId }}>@{other.gamerName}</Link> · {SOCIAL_GAME_NAMES[invite.game]} · <span className="font-mono">{invite.code}</span></p><p className="social-subtle">{invite.status} · expires {new Date(invite.expiresAt).toLocaleTimeString()}</p>{!invite.available && <p className="social-subtle">{invite.reason || 'This table is unavailable.'}</p>}<div className="social-player-actions">
+      {incoming && invite.status === 'pending' && <><button className="btn-gold" disabled={action.busy || !invite.available} onClick={() => void action.run({ operation: 'accept_invite', inviteId: invite.id }, 'Invitation accepted. Opening your table…').then(result=>{if(result?.ok&&invite.href.startsWith('/games/'))location.assign(invite.href);})}>Accept & play</button><button className="btn-ghost-gold" disabled={action.busy} onClick={() => void action.run({ operation: 'decline_invite', inviteId: invite.id }, 'Invitation declined.')}>Decline invitation</button></>}
       {incoming && invite.status === 'accepted' && invite.available && <a className="btn-gold" href={invite.href}>Open table</a>}
       {!incoming && ['pending', 'accepted'].includes(invite.status) && <button className="btn-ghost-gold" disabled={action.busy} onClick={() => void action.run({ operation: 'cancel_invite', inviteId: invite.id }, 'Invitation cancelled.')}>Cancel invitation</button>}
     </div></article>;

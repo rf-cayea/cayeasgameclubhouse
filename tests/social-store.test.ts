@@ -6,7 +6,7 @@ import { RoomStore } from '../server/rooms';
 import { SpadesRoomStore } from '../server/spades-rooms';
 import { SocialStore, type SocialIdentity } from '../server/social';
 import { initializeSocialNode, nodeSocialBinding } from '../server/social-node';
-import { namedGameCommand, seedLoungeName } from '../server/social-members';
+import { namedGameCommand } from '../server/social-members';
 import type { D1Binding } from '../server/database';
 import type { FriendActivity, FriendsView, InvitesView, PlayerProfile, SocialGame } from '../src/lib/social-protocol';
 import { TestD1 } from './helpers/d1';
@@ -154,7 +154,7 @@ describe.each(['node', 'd1'] as const)('social persistence and race guards on %s
     const renewed = (await command(a, { operation: 'invite', game, code: 'ABC123DE', targetUserId: b })).invite!;
     expect(renewed).toMatchObject({ id: first.id, status: 'pending', available: true });
     expect(renewed.expiresAt).toBeGreaterThan(first.expiresAt);
-    expect(raw.prepare('SELECT count(*) AS n FROM social_invites').get()!.n).toBe(1);
+    expect(raw.prepare('SELECT count(*) AS n FROM social_direct_invites').get()!.n).toBe(1);
     await command(b, { operation: 'accept_invite', inviteId: first.id });
     const cancelled = await command(a, { operation: 'cancel_invite', inviteId: first.id });
     expect(cancelled.invite).toMatchObject({ status: 'cancelled', available: false });
@@ -167,13 +167,13 @@ describe.each(['node', 'd1'] as const)('social persistence and race guards on %s
   it.each((['rummy', 'spades'] as const).flatMap(game => (['owner', 'capacity'] as const).map(change => ({ game, change }))))('rechecks $game table $change after the invitation authorization read', async ({ game, change }) => {
     const { raw, binding, friends, room, read } = setup(backend); await friends();
     const table = room(game);
-    const competing = beforeWrite(binding, sql => sql.includes('INSERT INTO social_invites'), () => {
+    const competing = beforeWrite(binding, sql => sql.includes('INSERT INTO social_direct_invites'), () => {
       if (change === 'owner') table.owner = `member:${c}`;
       else table.members.push({ principal: `member:${c}`, id: c, seat: 1, name: 'Competing seat', ready: true });
       raw.prepare(`UPDATE ${game === 'rummy' ? 'rooms' : 'spades_rooms'} SET data=? WHERE code=?`).run(JSON.stringify(table), table.code);
     });
     await expect(new SocialStore(competing).command(actor(a), { operation: 'invite', game, code: table.code, targetUserId: b })).rejects.toMatchObject({ status: 409 });
-    expect(raw.prepare('SELECT count(*) AS n FROM social_invites').get()!.n).toBe(0);
+    expect(raw.prepare('SELECT count(*) AS n FROM social_direct_invites').get()!.n).toBe(0);
     expect((await read<InvitesView>(a, 'invites')).rooms).toEqual([]);
   });
 
@@ -228,48 +228,4 @@ describe.each(['node', 'd1'] as const)('social persistence and race guards on %s
     await command(b,{operation:'block',targetUserId:a});expect((await read<{activity:FriendActivity[]}>(b,'activity')).activity).toEqual([]);
   });
 
-});
-
-describe.each(['node', 'd1'] as const)('one-time lounge name seeding on %s', backend => {
-  it('seeds the member lounge name into a brand-new profile exactly once', async () => {
-    const { store, raw } = setup(backend);
-    await store.seedProfile(actor(a), '  Cayea87  ');
-    expect((await store.ensureProfile(actor(a))).gamerName).toBe('Cayea87');
-    // Later visits never re-seed or rename an existing local profile.
-    await store.seedProfile(actor(a), 'LateRename');
-    expect((await store.ensureProfile(actor(a))).gamerName).toBe('Cayea87');
-    expect(raw.prepare('SELECT count(*) AS n FROM social_profiles').get()!.n).toBe(1);
-  });
-
-  it('keeps the generated placeholder when the seeded name fails the local rules', async () => {
-    const { store } = setup(backend);
-    for (const name of ['ab', 'x'.repeat(25), 'two words', 'dash-name', '<script>', 'admin', 'Support', 'player_reserved', 'Cayea87!', '', undefined, 42] as unknown[]) await store.seedProfile(actor(a), name);
-    expect((await store.ensureProfile(actor(a))).gamerName).toMatch(/^player_/);
-  });
-
-  it('keeps the placeholder when another player already holds the name_key', async () => {
-    const { store } = setup(backend);
-    await store.seedProfile(actor(b), 'Cayea87');
-    await store.seedProfile(actor(a), 'cayea87');
-    expect((await store.ensureProfile(actor(a))).gamerName).toMatch(/^player_/);
-    expect((await store.ensureProfile(actor(b))).gamerName).toBe('Cayea87');
-  });
-
-  it('never seeds an account whose name is flagged', async () => {
-    const { store, raw } = setup(backend);
-    await store.seedProfile({ ...actor(a), nameFlagged: true }, 'Cayea87');
-    expect(raw.prepare('SELECT count(*) AS n FROM social_profiles WHERE user_id=?').get(a)!.n).toBe(0);
-  });
-
-  it('reads profiles.display_name for the seed and keeps an existing placeholder', async () => {
-    const { store } = setup(backend);
-    const identity = { ...actor(a), jokers: false };
-    const client = (data: unknown) => ({ from: () => ({ select: () => ({ eq: () => ({ abortSignal: () => ({ maybeSingle: async () => ({ data, error: null }) }) }) }) }) }) as never;
-    await seedLoungeName(store, client(null), identity, a);
-    expect((await store.ensureProfile(actor(a))).gamerName).toMatch(/^player_/);
-    await seedLoungeName(store, client({ display_name: 'Cayea87' }), identity, a);
-    expect((await store.ensureProfile(actor(a))).gamerName).toMatch(/^player_/);
-    await seedLoungeName(store, client({ display_name: 'Cayea87' }), { ...actor(b), jokers: false }, b);
-    expect((await store.ensureProfile(actor(b))).gamerName).toBe('Cayea87');
-  });
 });

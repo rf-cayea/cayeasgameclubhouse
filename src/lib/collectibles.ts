@@ -1,10 +1,10 @@
 export type CardStars=1|2|3|4;
 export const SEASON_ID='harvest-hearth-01';
 export const SEASON_NAME='Harvest & Hearth';
-export const JACKPOT_CASH=1000;
+export const JACKPOT_CASH=6000;
 export const CARD_RARITIES={1:'Common',2:'Uncommon',3:'Rare',4:'Ultra-rare'} as const;
 export const DUPLICATE_PRICES={1:5,2:10,3:20,4:40} as const;
-export const BOOSTER_PRICES={1:25,2:50,3:94,4:157} as const;
+export const BOOSTER_PRICES={1:32,2:63,3:118,4:197} as const;
 export const BOOSTER_NEW_CARD_CHANCE=44;
 export interface CollectibleCard{id:string;number:number;name:string;stars:CardStars;theme:'fall'|'winter';art:string;panel:number;story:string;singleImage?:boolean}
 const names=[
@@ -82,12 +82,18 @@ export const SEASON_THEME_COUNTS = {
 };
 export const BOOSTER_ODDS_DESCRIPTION = `Each pack has a ${BOOSTER_NEW_CARD_CHANCE}% chance to contain one card missing from your album. If the guaranteed slot has no eligible duplicate, that slot gives you a new card. A full album receives duplicates.`;
 export interface Booster{id:string;stars:CardStars;source:string;createdAt:number}
-export interface AlbumState{cards:Record<string,number>;packs:Booster[];crates:number;ultraMisses:number;recent:{id:string;cards:string[];stars:CardStars}[]}
-export interface CardTrade{id:string;seller:string;buyer:string;sellerName:string;buyerName:string;give:string;want:string|null;price:number;status:'pending'|'accepted'|'cancelled'|'declined';createdAt:number}
+export interface AlbumState{cards:Record<string,number>;packs:Booster[];wildCards?:Partial<Record<CardStars,number>>;crates:number;crateCounts?:Record<string,number>;ultraMisses:number;recent:{id:string;cards:string[];stars:CardStars}[]}
+export type CardTradeKind='offer'|'smart_swap'|'smart_cash';
+export interface TradeGallery{playerId:string;name:string;cards:{cardId:string;copies:number;requestable:boolean;swaps:string[]}[]}
+export interface CardTrade{id:string;kind:CardTradeKind;seller:string;buyer:string;sellerName:string;buyerName:string;give:string;want:string|null;price:number;status:'pending'|'accepted'|'cancelled'|'declined';createdAt:number}
 export interface AlbumView extends AlbumState{unique:number;complete:boolean;jackpotClaimed:boolean;trades:CardTrade[]}
-export interface CardReceipt{alreadyApplied:boolean;cards?:string[];packId?:string;tradeId?:string;cash?:number}
-export type CollectibleCommand={operation:'buy_booster';stars:CardStars;requestId:string}|{operation:'open_booster';packId:string}|{operation:'claim_jackpot'}|{operation:'offer_trade';recipient:string;give:string;want?:string;requestId:string}|{operation:'accept_trade'|'cancel_trade'|'decline_trade';tradeId:string};
+export interface CardReceipt{alreadyApplied:boolean;cards?:string[];packId?:string;tradeId?:string;cash?:number;wildAction?:'exchange'|'redeem';cardId?:string;wildStars?:CardStars;giveCard?:string|null;targetPlayer?:string}
+export type CollectibleCommand={operation:'request_trade';recipient:string;want:string;give?:string;requestId:string}|{operation:'exchange_wild'|'redeem_wild';cardId:string;requestId:string}|{operation:'buy_booster';stars:CardStars;requestId:string}|{operation:'open_booster';packId:string}|{operation:'claim_jackpot'}|{operation:'offer_trade';recipient:string;give:string;want?:string;requestId:string}|{operation:'accept_trade'|'cancel_trade'|'decline_trade';tradeId:string};
 export function achievementCardBonus(id:string):{pack?:CardStars;card?:CardStars}|null{
+ if(/^(canasta|solitaire|mancala|billiards|cribbage|mahjong)-milestone-1$/.test(id))return {card:1};
+ if(/^(canasta|solitaire|mancala|billiards|cribbage|mahjong)-milestone-5$/.test(id))return {pack:2};
+ if(/^(canasta|solitaire|mancala|billiards|cribbage|mahjong)-milestone-10$/.test(id))return {pack:3};
+ if(/^(canasta|solitaire|mancala|billiards|cribbage|mahjong)-milestone-100$/.test(id))return {pack:4};
  if(/^(carrom|rummy|spades|five-dice|farkle|dominoes|backgammon|crown-court|crown-chance)-victory-1$/.test(id))return{card:1};
  if(/^(carrom|rummy|spades|five-dice|farkle|dominoes|backgammon|crown-court|crown-chance)-victory-5$/.test(id))return{pack:2};
  if(/^(carrom|rummy|spades|five-dice|farkle|dominoes|backgammon|crown-court|crown-chance)-victory-10$/.test(id))return{pack:3};

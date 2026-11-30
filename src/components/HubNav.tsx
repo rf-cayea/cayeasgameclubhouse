@@ -1,56 +1,34 @@
-import { ClubhouseLogo } from "./ClubhouseLogo";
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { HUB_NAME, useClubhouse } from "@/lib/clubhouse";
-import { supabase } from "@/integrations/supabase/client";
-import { useModerationRole } from "@/lib/moderation-api";
-import { useSocialResource } from '@/lib/social';
-import type { FriendsView, InvitesView } from '@/lib/social-protocol';
+import { hubRequest } from '@/lib/social-hub';
+import { NotificationsBell } from './SocialNotifications';
+import { AppWindow } from './AppFlow';
+import { ExperienceButton } from './ClubhouseExperience';
+import { ClubhouseLogo } from './ClubhouseLogo';
+import { Link } from '@tanstack/react-router';
+import { useRef, useState } from 'react';
+import { useClubhouse } from '@/lib/clubhouse';
+import { supabase } from '@/integrations/supabase/client';
 
 export function HubNav() {
-  const { user, ready } = useClubhouse();
-  const moderation = useModerationRole(user?.id);
-  const friends = useSocialResource<FriendsView>('/api/social/friends', user?.id ?? null), invitations = useSocialResource<InvitesView>('/api/social/invites', user?.id ?? null);
-  const pendingFriends = (friends.data?.incoming.length ?? 0) + (invitations.data?.incoming.filter(invite => invite.status === 'pending' && invite.available).length ?? 0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
+  const { user, wallet } = useClubhouse();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [error, setError] = useState('');
   async function signOut() {
-    if (!supabase || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await supabase.auth.signOut();
-      if (result.error) throw result.error;
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not sign out. Please try again.");
-    } finally {
-      setBusy(false);
-    }
+    try{const registration=await navigator.serviceWorker?.getRegistration(),subscription=await registration?.pushManager.getSubscription();if(user&&subscription){await hubRequest(user.id,{operation:'unsubscribe',endpoint:subscription.endpoint});await subscription.unsubscribe();}}catch{/* Account sign-out must remain available. */}
+    if (!supabase) { window.location.assign('/signout-with-chatgpt?return_to=%2F'); return; }
+    const result = await supabase.auth.signOut({ scope: 'local' });
+    if (result.error) setError(result.error.message);
   }
-
-  return (
-    <header className="border-b border-border bg-background/95">
-      <nav aria-label="Main navigation" className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5">
-        <Link to="/" className="clubhouse-nav-brand font-display text-xl text-gold"><ClubhouseLogo decorative/><span>{HUB_NAME}</span></Link>
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          <Link to="/" activeOptions={{ exact: true }} activeProps={{ className: "text-gold underline" }}>Games</Link>
-          <Link to="/about" activeProps={{ className: "text-gold underline" }}>About</Link>
-          <Link to="/clubhouse" activeProps={{ className: "text-gold underline" }}>Clubhouse</Link>
-          {user && <Link to="/profile" activeProps={{ className: "text-gold underline" }}>My profile</Link>}
-          <Link to="/friends" activeProps={{ className: "text-gold underline" }}>Friends{pendingFriends > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 text-xs text-background" aria-label={`${pendingFriends} new requests or invitations`}>{pendingFriends}</span>}</Link>
-          <Link to="/rewards" activeProps={{ className: "text-gold underline" }}>Rewards & Cash</Link>
-          <Link to="/collectibles" activeProps={{ className: "text-gold underline" }}>Collectibles</Link>
-          <Link to="/store" activeProps={{ className: "text-gold underline" }}>Store</Link>
-          {moderation.role && <Link to="/moderation" activeProps={{ className: "text-gold underline" }}>Moderation</Link>}
-          {ready && (user ? (
-            <button className="btn-ghost-gold text-sm" disabled={busy} onClick={() => void signOut()}>{busy ? "Signing out…" : "Sign out"}</button>
-          ) : (
-            <Link to="/auth" className="btn-ghost-gold text-sm">Sign in</Link>
-          ))}
-        </div>
-      </nav>
-      {error && <p className="mx-auto max-w-6xl px-4 pb-3 text-sm text-destructive" role="alert">{error}</p>}
-    </header>
-  );
+  return <><header className="hub-neon-nav" onKeyDown={e => { if (e.key === 'Escape' && open) { setOpen(false); trigger.current?.focus(); } }}>
+    <nav className="hub-neon-nav-inner" aria-label="Main navigation">
+      <Link to="/" className="clubhouse-nav-brand"><ClubhouseLogo decorative/><span><small>CAYEA DIGITAL PRESENTS</small>Cayea’s Game Clubhouse</span></Link>
+      <NotificationsBell/><button ref={trigger} className="hub-menu-toggle" aria-expanded={open} aria-controls="clubhouse-main-links" onClick={() => setOpen(!open)}>Menu ☰</button>
+      <div id="clubhouse-main-links" className="hub-neon-nav-links" data-open={open} onClick={e => { if ((e.target as HTMLElement).closest('a,button')) setOpen(false); }}>
+        <Link to="/" activeOptions={{ exact: true }}>Discover</Link><Link to="/my-games">My games</Link><Link to="/friends">Friends</Link><Link to="/rewards">Rewards</Link><Link to="/leaderboards">Leaderboards</Link><Link to="/collectibles">Collections</Link><Link to="/store" search={{category:'decks',game:'rummy'}}>Store</Link><Link to="/downloads">Downloads</Link><Link to="/updates">Updates</Link>
+        <Link to={user ? "/profile" : "/auth"} className="nav-account"><span className="account-orb" aria-hidden="true">RC</span><span>{user ? 'My player card' : 'Sign in'}<small>{wallet ? `${wallet.points.toLocaleString()} CH Cash` : 'One account. Every game.'}</small></span></Link>
+        <ExperienceButton/>{user && <button className="nav-signout" onClick={() => void signOut()} aria-label="Sign out of your account"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M10 4H4v16h6M14 7l5 5-5 5M8 12h11"/></svg></button>}
+      </div>
+    </nav>{error && <p role="alert">{error}</p>}
+    <div className="private-strip"><span><span className="status-dot"/> OPEN TO EVERYONE</span><span>CH Cash is in-game currency · No real money</span></div>
+  </header><nav className="app-bottom-nav" aria-label="Mobile shortcuts"><Link to="/" activeOptions={{exact:true}}><span aria-hidden="true">⌂</span>Home</Link><Link to="/my-games"><span aria-hidden="true">▦</span>My games</Link><Link to="/store" search={{category:'decks',game:'rummy'}}><span aria-hidden="true">◇</span>Store</Link><Link to="/rewards"><span aria-hidden="true">✧</span>Rewards</Link><button onClick={()=>setOpen(true)}><span aria-hidden="true">☰</span>More</button></nav>{open&&<AppWindow title="Explore the Clubhouse" close={()=>setOpen(false)}><nav className="app-menu-grid" aria-label="All Clubhouse pages" onClick={e=>{if((e.target as HTMLElement).closest('a'))setOpen(false);}}><Link to="/">⌂ Discover games</Link><Link to="/my-games">▦ My games</Link><Link to="/store" search={{category:'decks',game:'rummy'}}>◇ Store & themes</Link><Link to="/rewards">✧ Rewards</Link><Link to="/friends">♧ Friends & invites</Link><Link to="/collectibles">▱ Card collection</Link><Link to="/profile">◎ My player card</Link><Link to="/leaderboards">♛ Leaderboards</Link><Link to="/downloads">↓ Install & downloads</Link><Link to="/about">? Player guide</Link><Link to="/updates">Clubhouse updates</Link><Link to="/projects">Card Guru III Games projects</Link><Link to="/support">Contact support</Link><Link to="/terms">Terms &amp; Community Standards</Link><Link to="/terms" hash="safety">Safety &amp; reporting</Link><Link to="/privacy">Privacy</Link><ExperienceButton/>{user?<button onClick={()=>void signOut()}>Sign out</button>:<Link to="/auth">Sign in</Link>}</nav></AppWindow>}</>;
 }

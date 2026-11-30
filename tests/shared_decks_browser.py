@@ -66,7 +66,7 @@ def run(base):
         for key,name in DECKS:
             page.get_by_label('Search decks',exact=True).fill(name)
             card=page.get_by_role('article',name=name,exact=True)
-            expect(card).to_contain_text('450 game points or 347 Clubhouse Cash')
+            expect(card).to_contain_text('450 game points or 347 CH Cash')
             card.get_by_role('button',name='Preview '+name,exact=True).click()
             page.get_by_role('button',name='See every face',exact=True).click()
             contact=page.get_by_role('dialog',name=name+' · 54 illustrated faces',exact=True)
@@ -88,7 +88,7 @@ def run(base):
             game='rummy' if index%2==0 else 'spades';payment='cash' if key=='scifi' else 'game'
             controls.get_by_label('Deck points source',exact=True).select_option(game)
             field='points' if payment=='cash' else game+'_points';before=copy.deepcopy(fixture.wallets[ADMIN]);price=347 if payment=='cash' else 450
-            controls.get_by_role('button',name=f'Buy · {price} '+('Cash' if payment=='cash' else 'points'),exact=True).click()
+            controls.get_by_role('button',name=f'Buy · {price} '+('CH Cash' if payment=='cash' else 'points'),exact=True).click()
             expect(page.get_by_role('dialog')).to_contain_text('Buy once for all compatible 52-card games')
             page.get_by_role('button',name='Confirm purchase',exact=True).click()
             expect(controls.get_by_text('Owned permanently',exact=True)).to_be_visible()
@@ -110,7 +110,7 @@ def run(base):
                     if width==390:page.screenshot(path=str(out/(key+'-'+game+'-phone.png')))
                 page.set_viewport_size({'width':390,'height':844})
         assert len([call for actor,call in fixture.economy_calls if call['operation']=='purchase'])==len(DECKS)
-        checks.append('Eight single purchases charge 450 from the chosen card game or 347 Cash and equip in both games with no second checkout')
+        checks.append('Eight single purchases charge 450 from the chosen card game or 347 CH Cash and equip in both games with no second checkout')
         checks.append('All eight decks render in both live hands and piles, including Rummy jokers, and fit phones and both tablet orientations')
         page.goto(base+'/store?category=decks&game=spades');expect(page.locator('.store-wallet-link')).to_be_visible();page.get_by_label('Search decks',exact=True).fill(DECKS[-1][1]);expect(page.get_by_role('button',name='Equipped',exact=True)).to_be_disabled()
         assert not errors and not failed_assets and not fixture.unhandled,(errors,failed_assets,fixture.unhandled)

@@ -1,3 +1,4 @@
+import { validCardRewardAmount } from './reward-rates';
 import { CHANCE_TARGETS, type ChanceLength } from './crown-chance';
 import type { Level } from './rummy';
 import type { RewardTier } from './rummy-rewards';
@@ -27,5 +28,5 @@ export function crownChanceWinner(result: CrownChanceMatchReward): string | null
 }
 export function validCrownChanceReceipt(result: CrownChanceMatchReward, receipt: CrownChanceReceipt) {
   const tier=crownChanceRewardTier(result.mode,result.players),winner=crownChanceWinner(result);
-  return Boolean(tier && winner && receipt && receipt.match_id===result.match_id && receipt.user_id===winner && receipt.tier===tier && receipt.amount===CARD_WIN_POINTS[tier] && receipt.source===`crown-chance:win:${result.match_id}` && typeof receipt.already_credited==='boolean');
+  return Boolean(tier && winner && receipt && receipt.match_id===result.match_id && receipt.user_id===winner && receipt.tier===tier && validCardRewardAmount(tier,receipt.amount) && receipt.source===`crown-chance:win:${result.match_id}` && typeof receipt.already_credited==='boolean');
 }

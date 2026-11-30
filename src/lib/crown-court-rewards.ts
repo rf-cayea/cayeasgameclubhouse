@@ -1,3 +1,4 @@
+import { validCardRewardAmount } from './reward-rates';
 import type { CourtLength } from './crown-court';
 import type { Level } from './rummy';
 import type { RewardTier } from './rummy-rewards';
@@ -27,5 +28,5 @@ export function crownCourtWinner(result: CrownCourtMatchReward): string | null {
 }
 export function validCrownCourtReceipt(result: CrownCourtMatchReward, receipt: CrownCourtReceipt) {
   const tier=crownCourtRewardTier(result.mode,result.players),winner=crownCourtWinner(result);
-  return Boolean(tier && winner && receipt && receipt.match_id===result.match_id && receipt.user_id===winner && receipt.tier===tier && receipt.amount===CARD_WIN_POINTS[tier] && receipt.source===`crown-court:win:${result.match_id}` && typeof receipt.already_credited==='boolean');
+  return Boolean(tier && winner && receipt && receipt.match_id===result.match_id && receipt.user_id===winner && receipt.tier===tier && validCardRewardAmount(tier,receipt.amount) && receipt.source===`crown-court:win:${result.match_id}` && typeof receipt.already_credited==='boolean');
 }

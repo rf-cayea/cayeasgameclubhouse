@@ -1,7 +1,9 @@
+import { artworkUrl, useExperience } from '@/lib/experience';
 import { useState } from 'react';
 
 export function ClubhouseLogo({ className = '', decorative = false }: { className?: string; decorative?: boolean }) {
-  return <img src={decorative ? '/branding/clubhouse-logo-128.webp' : '/branding/clubhouse-logo.webp'} width="1024" height="1024" alt={decorative ? '' : 'Cayea’s Game Clubhouse'} className={`clubhouse-logo ${className}`} decoding="async" />;
+  useExperience();
+  return <img src={decorative ? '/branding/clubhouse-logo-128.webp' : artworkUrl('/branding/clubhouse-logo.webp')} width="1024" height="1024" alt={decorative ? '' : 'Cayea’s Game Clubhouse'} className={`clubhouse-logo ${className}`} decoding="async" />;
 }
 
 export function AnimatedClubhouseLogo() {

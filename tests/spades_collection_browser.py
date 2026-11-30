@@ -140,11 +140,11 @@ with sync_playwright() as p:
     expect(page.get_by_test_id('spades-balance')).to_have_text('55')
     page.get_by_label('Conversion game', exact=True).select_option('spades')
     page.get_by_label('Points to convert', exact=True).fill('50')
-    page.get_by_role('button', name='Convert to Cash', exact=True).click()
+    page.get_by_role('button', name='Convert to CH Cash', exact=True).click()
     page.get_by_role('button', name='Confirm conversion', exact=True).click()
     expect(page.get_by_test_id('spades-balance')).to_have_text('5')
     expect(page.get_by_test_id('cash-balance')).to_have_text('35')
-    checks.append('Spades wallet points convert to Cash in the central store at the existing 10-to-7 rate')
+    checks.append('Spades wallet points convert to CH Cash in the central store at the existing 10-to-7 rate')
     page.set_viewport_size({'width': 320, 'height': 740})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not fixture.unhandled, fixture.unhandled

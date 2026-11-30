@@ -1,3 +1,5 @@
+import {usePageSize} from './AppFlow';
+import {CARROM_MANDALAS,CARROM_MANDALA_BUNDLES} from '@/lib/carrom-mandalas';
 import {D6_COLLECTIONS} from '@/lib/d6-collections';
 import {useState} from 'react';
 import {Link} from '@tanstack/react-router';
@@ -40,11 +42,14 @@ export function CarromItemArtwork({id}:{id:string}){
 
 export function CarromCollection({store=false}:{store?:boolean}){
   const {user,wallet,applyWallet}=useClubhouse();
-  const [tab,setTab]=useState(0),[page,setPage]=useState(0),[finish,setFinish]=useState('all'),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const pageSize=usePageSize(2,4);
+  const [tab,setTab]=useState(0),[collection,setCollection]=useState<'all'|'original'|'heritage'>(store?'heritage':'all'),[page,setPage]=useState(0),[finish,setFinish]=useState('all'),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const mandalas=collection!=='all';
   const group=groups[tab]!;
   const items=group.items.filter(item=>store||item.price===0||wallet?.owned.includes(item.id))
-    .filter(item=>group.slot!==CARROM_PUCK_SLOT||finish==='all'||('collection' in item ? item.collection??'classic' : 'classic')===finish);
-  const pages=Math.max(1,Math.ceil(items.length/4)),current=Math.min(page,pages-1);
+    .filter(item=>!mandalas||('mandala' in item&&item.mandala!==undefined&&(collection==='heritage'?item.mandala>=6:item.mandala<6)))
+    .filter(item=>mandalas||group.slot!==CARROM_PUCK_SLOT||finish==='all'||('collection' in item ? item.collection??'classic' : 'classic')===finish);
+  const pages=Math.max(1,Math.ceil(items.length/pageSize)),current=Math.min(page,pages-1);
   const equipped=equippedCarrom(wallet);
   const equippedId=[equipped.boardDesign.id,equipped.puckDesign.id,equipped.strikerDesign.id][tab];
   async function equip(itemId:string){
@@ -59,15 +64,23 @@ export function CarromCollection({store=false}:{store?:boolean}){
     } finally{setBusy(false);}
   }
   return <section className="carrom-collection">
-    <p>{store?'Collect designs with Dice points, Clubhouse Cash, or three matching fragments from Carrom crates.':'Equip any board, puck set and striker you own.'} Your choices apply to Carrom and Disc Pool on your screen.</p>
+    <p>{store?'Collect designs with Carrom points, CH Cash, or three matching fragments from Carrom crates.':'Equip any board, puck set and striker you own.'} Your choices apply to Carrom and Disc Pool on your screen.</p>
+    {store&&<p className="carrom-mandala-intro">New: eight Heritage collections from Richard’s supplied artwork. Each has a matching board, striker and puck set. Buy pieces separately, save 20% with a three-piece bundle, or assemble three matching fragments from Carrom crates.</p>}
     <div className="dice-crate-category-tabs" role="group" aria-label="Carrom collection">
       {groups.map(({label},index)=><button key={label} aria-pressed={tab===index} onClick={()=>{setTab(index);setPage(0);}}>{label}</button>)}
     </div>
-    {group.slot===CARROM_PUCK_SLOT&&<label>Puck theme <select className="rummy-input" value={finish}
+    <div className="dice-crate-category-tabs" role="group" aria-label="Design collection">
+      <button aria-pressed={!mandalas} onClick={()=>{setCollection('all');setPage(0);}}>All designs</button>
+      <button aria-pressed={collection==='original'} onClick={()=>{setCollection('original');setFinish('all');setPage(0);}}>Original mandalas · 6 themes</button>
+      <button aria-pressed={collection==='heritage'} onClick={()=>{setCollection('heritage');setFinish('all');setPage(0);}}>Heritage collection · 8 themes</button>
+    </div>
+    {store&&mandalas&&<details className="store-bundle-options"><summary>Explore matching board, striker & puck bundles</summary><MandalaBundles key={collection} heritage={collection==='heritage'} userId={user?.id??null} wallet={wallet}/></details>}
+    {group.slot===CARROM_PUCK_SLOT&&!mandalas&&<label>Puck theme <select className="rummy-input" value={finish}
       onChange={event=>{setFinish(event.target.value);setPage(0);}}>
       <option value="all">All themes</option>
       <option value="classic">Classic, jewels &amp; specials</option>
       <option value="nautical">Nautical</option>
+      <option value="mandala">Mandala</option>
       {D6_COLLECTIONS.map(([id,label])=><option key={id} value={id}>{label}</option>)}
     </select></label>}
     {pages>1&&<div className="dice-fragment-pages">
@@ -75,21 +88,40 @@ export function CarromCollection({store=false}:{store?:boolean}){
       <span>{current+1} / {pages}</span>
       <button disabled={current+1===pages} onClick={()=>setPage(current+1)}>Next designs</button>
     </div>}
-    <div className="carrom-collection-grid">{items.slice(current*4,current*4+4).map(item=>{
+    <div className="carrom-collection-grid">{items.slice(current*pageSize,current*pageSize+pageSize).map(item=>{
       const owned=item.price===0||wallet?.owned.includes(item.id);
       return <article key={item.id}>
         <CarromItemArtwork id={item.id}/>
         <h3>{item.name}</h3>
+        {'mandala' in item&&item.mandala!==undefined&&<p className="carrom-mandala-description">{CARROM_MANDALAS.find(theme=>theme.art===item.mandala)?.description} Three matching fragments complete this piece.</p>}
         {item.price===0?<p>Included</p>:store&&<StorePurchaseControls itemId={item.id} userId={user?.id??null} wallet={wallet}/>}
         {user&&owned&&<button className="btn-ghost-gold" disabled={busy||equippedId===item.id}
           onClick={()=>void equip(item.id)}>{equippedId===item.id?'Equipped':'Equip'}</button>}
       </article>;
     })}</div>
-    {!items.length&&<p>No owned puck sets in this theme.</p>}
+    {!items.length&&<p>No owned {group.label.toLowerCase()} in this collection yet. Collect pieces from the Store or assemble three matching Carrom crate fragments.</p>}
     {error&&<p role="alert">{error}</p>}
     <div className="carrom-collection-links">
       {store?<Link to="/games/carrom">Play Carrom →</Link>:<Link to="/store" search={{category:'carrom'}}>Shop Carrom designs →</Link>}
       <Link to="/rewards" search={{game:'carrom'}} hash="dice-crates">Carrom rewards →</Link>
     </div>
   </section>;
+}
+
+function MandalaBundles({userId,wallet,heritage}:{heritage:boolean;userId:string|null;wallet:import('@/lib/economy-protocol').EconomyWallet|null}){
+ const bundles=CARROM_MANDALA_BUNDLES.filter(bundle=>{const theme=CARROM_MANDALAS.find(theme=>bundle.items[0]===`carrom-board-mandala-${theme.key}`);return heritage?Boolean(theme&&theme.art>=6):!theme||theme.art<6;});
+ const [selection,setSelection]=useState(bundles[0]!.id);
+ const bundle=CARROM_MANDALA_BUNDLES.find(item=>item.id===selection)!;
+ return <section className="carrom-mandala-bundle" aria-label="Mandala bundles">
+  <div><h3>Matching collections</h3><p>One board, puck set and striker per theme. Save 20% on a matching trio. Each piece also has its own fragments in Carrom crates. The original six-theme complete bundle remains available in Original mandalas.</p>
+   <label>Choose a bundle<select className="rummy-input" value={selection} onChange={event=>setSelection(event.target.value)}>
+    {bundles.map(item=><option key={item.id} value={item.id}>{item.name} · {item.items.length} pieces</option>)}
+   </select></label>
+   <p className="carrom-mandala-description">Bundle prices are fixed if you own some pieces. Individual pieces and their fragments are available separately.</p>
+   <StorePurchaseControls key={bundle.id} itemId={bundle.id} userId={userId} wallet={wallet}/>
+  </div>
+  <div className="carrom-mandala-bundle-preview" aria-label={`${bundle.name} preview`}>
+   {bundle.items.slice(0,bundle.items.length===18?18:3).map(id=><CarromItemArtwork key={id} id={id}/>)}
+  </div>
+ </section>;
 }

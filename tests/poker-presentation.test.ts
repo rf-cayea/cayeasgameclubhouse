@@ -1,0 +1,7 @@
+import {describe,it,expect} from 'vitest';
+import {pokerOutcome,pokerStep,pokerSteps} from '../src/lib/poker-presentation';
+describe('poker stages and results',()=>{
+ it('uses different stage labels for every rules family',()=>{expect(pokerSteps('classic')).toEqual(['Deal','Bet','Showdown']);expect(pokerStep('draw',{phase:'draw',street:1})).toBe(2);expect(pokerSteps('draw')[pokerStep('draw',{phase:'betting',street:1})]).toBe('Final bet');expect(pokerSteps('stud')[pokerStep('stud',{phase:'betting',street:4})]).toBe('7th');expect(pokerSteps('omaha')[pokerStep('omaha',{phase:'betting',street:2})]).toBe('Turn');expect(pokerSteps('holdem')[pokerStep('holdem',{phase:'showdown',street:3})]).toBe('Showdown');});
+ it('combines slices won by the same hand and keeps different side-pot winners separate',()=>{expect(pokerOutcome([{amount:30,winners:[1],hand:'One pair'},{amount:25,winners:[1],hand:'One pair'},{amount:160,winners:[1],hand:'One pair'},{amount:10,winners:[0],hand:'Two pair'},{amount:5,winners:[0],hand:'Uncalled bet returned'}],[{name:'You'},{name:'Nova'}])).toBe('Nova · One pair · 215 Gold / You · Two pair · 10 Gold');});
+});
+it('labels the winning computer by its fixed seat, even with the same display name',()=>{expect(pokerOutcome([{amount:300,winners:[2],hand:'Flush'}],[{name:'Nova'},{name:'Orion',bot:true},{name:'Nova',bot:true}])).toBe('Nova (CPU 2) · Flush · 300 Gold');});

@@ -3,7 +3,7 @@ import type { Card, Level, Meld, Move, Phase, PublicPlay, RoundResult, RummyClai
 import type { RewardView } from './rummy-rewards';
 
 export type GameMode = 'bot' | 'local' | 'online';
-export interface GameOptions { mode: GameMode; variant: Variant; seats: number; level: Level; jokers: boolean; names?: string[] }
+export interface GameOptions { mode: GameMode; variant: Variant; seats: number; level: Level; jokers: boolean; target?:number; names?: string[] }
 export interface PublicPlayer { id: string; name: string; bot: boolean; count: number; score: number; ready: boolean; you: boolean }
 export interface RoomView {
   playback?:ComputerPlayback<RoomView>;

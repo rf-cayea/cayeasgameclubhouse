@@ -17,7 +17,7 @@ with sync_playwright() as p:
    page.set_viewport_size({'width':w,'height':h});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1');assert panel.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1');page.screenshot(path=str(out/f'{slug}-{w}x{h}.png'))
   page.set_viewport_size({'width':390,'height':844})
   for n in range(1,4):
-   panel.get_by_role('button',name='Open reward crate',exact=True).click();expect(panel.locator('.dice-crate-reveal')).to_contain_text('+10 Clubhouse Cash');expect(panel).to_contain_text(str(3-n)+' unopened');expect(panel.locator('.dice-crate-reveal')).to_contain_text('Set complete!' if n==3 else f'Fragment {n} of 3')
+   panel.get_by_role('button',name='Open reward crate',exact=True).click();expect(panel.locator('.dice-crate-reveal')).to_contain_text('+10 CH Cash');expect(panel).to_contain_text(str(3-n)+' unopened');expect(panel.locator('.dice-crate-reveal')).to_contain_text('Set complete!' if n==3 else f'Fragment {n} of 3')
   page.screenshot(path=str(out/f'{slug}-unlocked.png'))
   if slug=='dominoes':
    panel.get_by_role('button',name='Equip unlocked tiles',exact=True).click();expect(panel.locator('.dice-crate-reveal').get_by_role('button',name='Equipped',exact=True)).to_be_disabled();page.get_by_role('button',name='Back to game',exact=True).click();expect(page.locator('.dm-setup-art [data-domino-skin="domino-skin-ruby"]').first).to_be_visible()

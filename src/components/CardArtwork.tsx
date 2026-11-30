@@ -1,3 +1,5 @@
+import { FourKingdomsCard } from './FourKingdomsCard';
+import { useExperience } from '@/lib/experience';
 import { createContext, useContext, useId, type ReactNode } from 'react';
 import { cardLabel } from '@/lib/hand-order';
 import type { SpadesDeck } from '@/lib/spades-cosmetics';
@@ -25,6 +27,7 @@ function SuitMark({ suit, x, y, size = 18, flip = false }: { suit: string; x: nu
 }
 /** One cached, original painted atlas per theme; every royal rank/suit is unique. */
 export function AtlasPanel({ deck, index, x = 0, y = 0, width = 100, height = 140 }: { deck: SpadesDeck; index: number; x?: number; y?: number; width?: number; height?: number }) {
+  useExperience();
   const sheet = DECK_ART_SHEETS[DECK_ART_THEMES[deck.motif]], column = index % 4, row = Math.floor(index / 4);
   const left = sheet.columns[column]! + 3, top = sheet.rows[row]! + 3;
   const panelWidth = sheet.columns[column + 1]! - left - 3, panelHeight = sheet.rows[row + 1]! - top - 3;
@@ -38,6 +41,7 @@ export function CardArtwork({ card, deck: chosenDeck, back = false }: { card?: s
   const rank = card?.[0] === 'T' ? '10' : card?.[0] ?? '', suit = card?.[1] ?? 'S';
   const ink = joker ? card === 'X2' ? deck.red : deck.ink : deck.suitColors?.[suit as 'S' | 'H' | 'D' | 'C'] ?? (['H', 'D'].includes(suit) ? deck.red : deck.ink);
   const art = deckArtIndex(card, hidden), pips = pipLayouts[Number(rank)];
+  if (deck.sourceArt === 'four-kingdoms') return <FourKingdomsCard card={card} deck={deck} hidden={hidden} id={id}/>;
   return <svg viewBox="0 0 100 140" role="img" aria-label={hidden ? `${deck.name} card back` : cardLabel(card!)} className="card-artwork spades-card-art" data-deck={deck.id} data-deck-theme={DECK_ART_THEMES[deck.motif]} data-artwork={`${DECK_ART_THEMES[deck.motif]}-${art}`} style={{ background: hidden ? deck.back : deck.paper, color: hidden ? deck.accent : ink }}>
     <defs><clipPath id={id}><rect x=".5" y=".5" width="99" height="139" rx="7"/></clipPath><linearGradient id={`${id}-gilt`} x2="1" y2="1"><stop stopColor={deck.accent}/><stop offset=".48" stopColor="#fff1c4"/><stop offset="1" stopColor={deck.accent}/></linearGradient></defs>
     <g clipPath={`url(#${id})`}>

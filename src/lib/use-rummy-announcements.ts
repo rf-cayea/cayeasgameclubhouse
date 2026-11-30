@@ -19,8 +19,9 @@ export function useRummySound() {
     engine.current?.setOptions(options(next));
     if (next) unlock(); else clear();
   }, [clear, unlock]);
-  const play = useCallback((kind: 'knock' | 'gin' | 'out') => {
+  const play = useCallback((kind: 'knock' | 'gin' | 'big-gin' | 'out') => {
     if (!preference.current || document.visibilityState === 'hidden') return;
+    if (kind === 'gin' || kind === 'big-gin') { engine.current?.ginFinish(kind); return; }
     if (kind !== 'knock') { engine.current?.fanfare(); return; }
     engine.current?.hold(false);
     const timer = setTimeout(() => { timers.current.delete(timer); engine.current?.hold(false); }, 165);

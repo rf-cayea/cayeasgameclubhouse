@@ -1,3 +1,4 @@
+import { validCardRewardAmount } from './reward-rates';
 import type { Level } from './rummy';
 import type { RewardTier } from './rummy-rewards';
 import { CARD_WIN_POINTS } from './reward-rates';
@@ -26,5 +27,5 @@ export function dominoWinner(result: DominoMatchReward): string | null {
 }
 export function validDominoReceipt(result: DominoMatchReward, receipt: DominoReceipt) {
   const tier=dominoRewardTier(result.mode,result.players),winner=dominoWinner(result);
-  return Boolean(tier && winner && receipt && receipt.match_id===result.match_id && receipt.user_id===winner && receipt.tier===tier && receipt.amount===CARD_WIN_POINTS[tier] && receipt.source===`dominoes:win:${result.match_id}` && typeof receipt.already_credited==='boolean');
+  return Boolean(tier && winner && receipt && receipt.match_id===result.match_id && receipt.user_id===winner && receipt.tier===tier && validCardRewardAmount(tier,receipt.amount) && receipt.source===`dominoes:win:${result.match_id}` && typeof receipt.already_credited==='boolean');
 }

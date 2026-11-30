@@ -1,5 +1,7 @@
+import {RANKED_WIN_SQL,rankedWinRows} from './leaderboards';
+import {DAILY_COMPLETION_SQL,dailyCompletionRows} from './daily-completions';
+import { ownsCardTable, canonicalCardTable } from '../src/lib/card-table-themes';
 import { COMPUTER_STEP_MS,type ComputerStates } from '../src/lib/computer-turns';
-import { settlePresence, touchSeat, type PresenceSeat } from './room-presence';
 import { validCardRewardAmount } from '../src/lib/reward-rates';
 import { canonicalDeckId, ownsPlayingDeck } from '../src/lib/playing-decks';
 import type { DatabaseSync } from 'node:sqlite';
@@ -15,8 +17,8 @@ import { memberId, type RewardView } from '../src/lib/rummy-rewards';
 import { ownsSpadesPartnerships, SPADES_PARTNERSHIPS } from '../src/lib/spades-perks';
 
 const rand = () => randomInt(0, 0x100000000) / 0x100000000;
-interface Member extends PresenceSeat { id: string; name: string; seat: number; ready: boolean }
-interface Room { cratePolicy?:number; presentation?:ComputerStates<SpadesState>; code: string; matchId: string; owner: string; options: SpadesOptions; members: Member[]; state: SpadesState | null; revision: number; status: SpadesRoomView['status'] }
+interface Member { id: string; principal: string; name: string; seat: number; ready: boolean }
+interface Room { dailyTracking?:boolean; cratePolicy?:number; presentation?:ComputerStates<SpadesState>; code: string; matchId: string; owner: string; options: SpadesOptions; members: Member[]; state: SpadesState | null; revision: number; status: SpadesRoomView['status'] }
 const nameFor = (input: unknown) => {
   if (typeof input !== 'string') throw new RummyError('Enter a friendly name.');
   const name = input.normalize('NFKC').trim().replace(/\s+/g, ' ');
@@ -29,11 +31,11 @@ function settings(input: unknown): SpadesOptions {
   const value = { ...raw, deck: typeof raw.deck === 'string' ? canonicalDeckId(raw.deck) : raw.deck };
   if (!['bot', 'online'].includes(value.mode) || !['solo', 'teams'].includes(value.variant) || !SPADES_TARGETS.includes(value.target as 500) ||
     !['easy', 'normal', 'hard'].includes(value.level) || !Number.isInteger(value.humans) || value.humans < 2 || value.humans > 4 ||
-    ![CLASSIC_VENUE, ...SPADES_VENUES].some(item => item.id === value.table) || ![CLASSIC_DECK, ...SPADES_DECKS].some(item => item.id === value.deck)) throw new RummyError('Invalid Spades settings.');
-  return { mode: value.mode, variant: value.variant, target: value.target, humans: value.humans, level: value.level, table: value.table, deck: value.deck };
+    ![CLASSIC_VENUE, ...SPADES_VENUES].some(item => item.id === canonicalCardTable(String(value.table))) || ![CLASSIC_DECK, ...SPADES_DECKS].some(item => item.id === value.deck)) throw new RummyError('Invalid Spades settings.');
+  return { mode: value.mode, variant: value.variant, target: value.target, humans: value.humans, level: value.level, table: canonicalCardTable(String(value.table)), deck: value.deck };
 }
 function checkLook(identity: Identity, options: SpadesOptions) {
-  for (const id of [options.table, options.deck]) if (![CLASSIC_VENUE.id, CLASSIC_DECK.id].includes(id) && !(id === options.deck ? ownsPlayingDeck(identity.owned ?? [], id) : identity.owned?.includes(id))) throw new RummyError('Collect this Spades design in the store before using it at a table.', 403);
+  for (const id of [options.table, options.deck]) if (![CLASSIC_VENUE.id, CLASSIC_DECK.id].includes(id) && !(id === options.deck ? ownsPlayingDeck(identity.owned ?? [], id) : ownsCardTable(identity.owned ?? [], id))) throw new RummyError('Collect this Spades design in the store before using it at a table.', 403);
 }
 export function checkSpadesPartnershipAccess(identity: Identity, variant: SpadesOptions['variant']) {
   if (variant === 'teams' && (!memberId(identity.principal) || !ownsSpadesPartnerships(identity.owned))) {
@@ -52,7 +54,7 @@ function pump(state: SpadesState,frames:SpadesState[]) {
   return state;
 }
 export class SpadesRoomStore {
-  constructor(readonly db: DatabaseSync, private readonly now = Date.now) {
+  constructor(readonly db: DatabaseSync) {
     db.exec(`CREATE TABLE IF NOT EXISTS spades_rooms(code TEXT PRIMARY KEY,data TEXT NOT NULL,updated_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS spades_requests(code TEXT NOT NULL,actor TEXT NOT NULL,id TEXT NOT NULL,fingerprint TEXT NOT NULL,PRIMARY KEY(code,actor,id));
       CREATE TABLE IF NOT EXISTS spades_rewards(match_id TEXT PRIMARY KEY,room_code TEXT NOT NULL,payload TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',attempts INTEGER NOT NULL DEFAULT 0,next_attempt INTEGER NOT NULL DEFAULT 0,lease TEXT,lease_until INTEGER NOT NULL DEFAULT 0,receipt TEXT);`);
@@ -68,7 +70,8 @@ export class SpadesRoomStore {
     room.presentation=frames.length>1?{id:randomUUID(),startedAt:Date.now(),states:frames}:undefined;
     return next;
   }
-  private save(room: Room) { this.db.prepare('INSERT INTO spades_rooms(code,data,updated_at) VALUES(?,?,?) ON CONFLICT(code) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at').run(room.code, JSON.stringify(room), Date.now()); }
+  private save(room: Room) {
+    for(const row of dailyCompletionRows('spades',room.matchId,room.options.mode,Boolean(room.dailyTracking&&room.status==='finished'),room.members,Date.now()))this.db.prepare(DAILY_COMPLETION_SQL).run(...row); this.db.prepare('INSERT INTO spades_rooms(code,data,updated_at) VALUES(?,?,?) ON CONFLICT(code) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at').run(room.code, JSON.stringify(room), Date.now()); }
   private member(room: Room, principal: string) {
     const member = room.members.find(value => value.principal === principal);
     if (!member) throw new RummyError('You are not a member of this Spades room.', 403);
@@ -120,11 +123,7 @@ export class SpadesRoomStore {
     }
     return result;
   }
-  get(code: string, principal: string) {
-    const room = this.load(code); this.member(room, principal);
-    if (settlePresence(room, principal, this.now())) this.save(room);
-    return this.view(room, principal);
-  }
+  get(code: string, principal: string) { return this.view(this.load(code), principal); }
   command(identity: Identity, input: unknown): { view: SpadesRoomView; changed: boolean } {
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new RummyError('Invalid Spades command.');
     const command = input as SpadesCommand;
@@ -135,19 +134,18 @@ export class SpadesRoomStore {
         const options = settings(command.options); checkSpadesPartnershipAccess(identity, options.variant); checkLook(identity, options);
         if (Number(this.db.prepare('SELECT count(*) AS n FROM spades_rooms WHERE updated_at>?').get(Date.now() - 86400000)?.n) >= 5000) throw new RummyError('The Spades service is busy. Try again later.', 503);
         let code: string; do { code = randomBytes(4).toString('hex').toUpperCase(); } while (this.db.prepare('SELECT code FROM spades_rooms WHERE code=?').get(code));
-        room = { code, cratePolicy:2,matchId: randomUUID(), options, owner: identity.principal, revision: 0, status: 'waiting', state: null,
-          members: [{ id: randomUUID(), principal: identity.principal, name: nameFor(command.name), seat: 0, ready: true, seenAt: this.now() }] };
+        room = { code,dailyTracking:true, cratePolicy:2,matchId: randomUUID(), options, owner: identity.principal, revision: 0, status: 'waiting', state: null,
+          members: [{ id: randomUUID(), principal: identity.principal, name: nameFor(command.name), seat: 0, ready: true }] };
         if (options.mode === 'bot') this.start(room);
       } else {
         if (typeof command.code !== 'string') throw new RummyError('Enter a room code.');
         room = this.load(command.code.trim().toUpperCase());
-        touchSeat(room.members, identity.principal, this.now());
         if (command.operation !== 'leave') checkSpadesPartnershipAccess(identity, room.options.variant);
         if (command.operation === 'join' && !room.members.some(value => value.principal === identity.principal)) {
           if (room.status !== 'waiting' || room.options.mode !== 'online' || room.members.length >= room.options.humans) throw new RummyError('This Spades room is not accepting players.');
           const seat = command.seat ?? [0, 1, 2, 3].find(value => !room.members.some(member => member.seat === value));
           if (!Number.isInteger(seat) || seat! < 0 || seat! > 3 || room.members.some(value => value.seat === seat)) throw new RummyError('That seat is unavailable.');
-          room.members.push({ id: randomUUID(), principal: identity.principal, name: nameFor(command.name), seat: seat!, ready: false, seenAt: this.now() });
+          room.members.push({ id: randomUUID(), principal: identity.principal, name: nameFor(command.name), seat: seat!, ready: false });
         } else {
           const member = this.member(room, identity.principal);
           if (command.operation === 'join') { /* Rejoin your existing seat. */ }
@@ -169,6 +167,7 @@ export class SpadesRoomStore {
             }
             if (room.status !== 'playing' || !room.state) throw new RummyError('This table is not accepting moves.');
             if (command.revision !== room.revision) throw new RummyError('The table changed. Your move was not applied; try the current hand.', 409);
+            if (move.t === 'next' && room.owner !== identity.principal) throw new RummyError('The host deals the next hand.', 403);
             const next = applySpadesMove(room.state, member.seat, move, rand);
             if (!next) throw new RummyError('That move is not legal. Follow suit and wait for your turn.');
             room.state = this.advance(room,next); if (room.state.phase === 'gameOver') room.status = 'finished';
@@ -187,6 +186,7 @@ export class SpadesRoomStore {
       room.revision++; this.save(room);
       if (room.status === 'finished' && room.state) {
         const reward = spadesMatchReward(room.state, room.options.mode, room.members, room.matchId);
+        if(room.dailyTracking&&reward)for(const row of rankedWinRows('spades',room.matchId,room.options.mode,spadesWinners(reward),Date.now()))this.db.prepare(RANKED_WIN_SQL).run(...row);
         if (reward) this.db.prepare('INSERT OR IGNORE INTO spades_rewards(match_id,room_code,payload) VALUES(?,?,?)').run(room.matchId, room.code, JSON.stringify(reward));
       }
       this.db.exec('COMMIT'); return { view: this.view(room, identity.principal), changed: true };

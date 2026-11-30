@@ -1,3 +1,4 @@
+import {DAILY_COMPLETION_SQL,dailyCompletionRows} from './daily-completions';
 import type { D1Binding } from './database';
 import type { Identity } from './rooms';
 import { RummyError } from '../src/lib/rummy-protocol';
@@ -99,6 +100,7 @@ export class PuzzleRewardStore {
     await this.db.prepare("UPDATE puzzle_runs SET status='complete',proof=? WHERE id=? AND user_id=? AND (status='open' OR proof=?)").bind(digest, run.id, user, digest).run();
     const locked = await this.db.prepare('SELECT proof FROM puzzle_runs WHERE id=? AND user_id=?').bind(run.id, user).first<{ proof: string }>();
     if (locked?.proof !== digest) throw new RummyError('This run was replaced or completed elsewhere. Refresh your progress.', 409, 'completion_conflict');
+    for(const row of dailyCompletionRows(run.game,run.id,'puzzle',true,[actor],this.now()))await this.db.prepare(DAILY_COMPLETION_SQL).bind(...row).run();
     const monastery = run.game === '3-gems' ? new MonasteryStore(this.db, this.economy, this.now) : null;
     if (monastery) await monastery.read(actor);
     const credit = await this.economy.creditPuzzle(actor, run.game, run.level, { ...proof, completionId: run.id });

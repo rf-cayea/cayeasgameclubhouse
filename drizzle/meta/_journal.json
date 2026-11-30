@@ -148,6 +148,111 @@
       "when": 1794397058129,
       "tag": "0020_clubhouse_crown_chance",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1794397058130,
+      "tag": "0021_clubhouse_classic_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1794721292928,
+      "tag": "0022_keen_lady_bullseye",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1794842785387,
+      "tag": "0023_slow_swarm",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1794857598018,
+      "tag": "0024_outstanding_longshot",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1794860085997,
+      "tag": "0025_hot_grim_reaper",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1794860531101,
+      "tag": "0026_sleepy_wind_dancer",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1794861774493,
+      "tag": "0027_equal_living_mummy",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1794881947393,
+      "tag": "0028_confused_loa",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1794934773148,
+      "tag": "0029_vengeful_harpoon",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1795374000000,
+      "tag": "0030_mahjong_cribbage_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1795510800000,
+      "tag": "0031_canasta",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1795525200000,
+      "tag": "0032_membership_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1795528800000,
+      "tag": "0033_support_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1795699000000,
+      "tag": "0034_report_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1795709000000,
+      "tag": "0035_game_points",
+      "breakpoints": true
     }
   ]
 }

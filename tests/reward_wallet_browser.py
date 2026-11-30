@@ -148,14 +148,14 @@ with sync_playwright() as p:
         tab.goto(args.base_url + '/store')
         expect(tab.get_by_test_id('rummy-balance')).to_have_text('1,040')
     amount = page.get_by_role('spinbutton', name='Points to convert')
-    convert = page.get_by_role('button', name='Convert to Cash', exact=True)
+    convert = page.get_by_role('button', name='Convert to CH Cash', exact=True)
     for invalid in ('0', '-10', '11', '1010'):
         amount.fill(invalid)
         expect(convert).to_be_disabled()
     checks.append('zero, negative, fractional-block, and over-balance conversions are disabled')
     amount.fill('130')
     convert.click()
-    expect(page.get_by_role('dialog')).to_contain_text('100 Clubhouse Cash')
+    expect(page.get_by_role('dialog')).to_contain_text('100 CH Cash')
     page.get_by_role('button', name='Cancel', exact=True).click()
     assert not fixture.conversions
     checks.append('conversion cancellation does not debit points')
@@ -205,17 +205,17 @@ with sync_playwright() as p:
         page.get_by_role('button', name='Confirm conversion', exact=True).click()
         expect(page.get_by_test_id('cash-balance')).to_have_text(cash)
     assert fixture.wallets[ADMIN]['gems_points'] == 0 and fixture.wallets[ADMIN]['spades_points'] == 2028
-    checks.append('all four games convert into the same Cash balance independently')
+    checks.append('all four games convert into the same CH Cash balance independently')
 
-    # Spend converted Cash and game points through the same authoritative wallet.
+    # Spend converted CH Cash and game points through the same authoritative wallet.
     skin = page.get_by_role('article', name='Moonlit Celestial', exact=True)
-    skin.get_by_role('button', name='Buy · 300 Cash', exact=True).click()
+    skin.get_by_role('button', name='Buy · 300 CH Cash', exact=True).click()
     page.get_by_role('button', name='Confirm purchase', exact=True).click()
     expect(page.get_by_test_id('cash-balance')).to_have_text('630')
     skin.get_by_role('button', name='Equip skin', exact=True).click()
     expect(skin.get_by_role('button', name='Equipped', exact=True)).to_be_disabled()
     assert fixture.wallets[ADMIN]['equipped']['faith3_skin'] == 'faith3-skin-celestial'
-    checks.append('converted Cash buys a permanent Faith skin and equips it without another debit')
+    checks.append('converted CH Cash buys a permanent Faith skin and equips it without another debit')
 
     deck = page.locator('[aria-label="The Spades collection"]').get_by_role('article', name='Midnight Atlas', exact=True)
     deck.get_by_role('button', name='Buy · 300 points', exact=True).click()
@@ -238,7 +238,7 @@ with sync_playwright() as p:
     expect(page.get_by_test_id('rummy-balance')).to_have_text('52')
     fixture.hold = True
     page.get_by_role('spinbutton', name='Points to convert').fill('13')
-    page.get_by_role('button', name='Convert to Cash', exact=True).click()
+    page.get_by_role('button', name='Convert to CH Cash', exact=True).click()
     page.get_by_role('button', name='Confirm conversion', exact=True).click()
     expect(page.get_by_role('button', name='Converting…', exact=True)).to_be_disabled()
     assert fixture.pending
@@ -252,7 +252,7 @@ with sync_playwright() as p:
     for route, user in fixture.pending:
         fixture.convert(route, user)
     expect(page.get_by_test_id('cash-balance')).to_have_text('0')
-    expect(page.get_by_text('10 Clubhouse Cash added. Lifetime earnings are unchanged.', exact=True)).to_have_count(0)
+    expect(page.get_by_text('10 CH Cash added. Lifetime earnings are unchanged.', exact=True)).to_have_count(0)
     assert fixture.wallets[ADMIN]['rummy_points'] == 39
     checks.append('late conversion cannot credit the next account or show the previous account success notice')
     page.set_viewport_size({'width': 390, 'height': 844})

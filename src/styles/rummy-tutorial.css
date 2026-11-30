@@ -1,0 +1,122 @@
+.rummy-learn-entry { margin-top: 1rem; min-height: 44px; }
+.rummy-learn { color: #f8f5ec; font-size: 1rem; line-height: 1.5; }
+.rummy-learn button { touch-action: manipulation; }
+.rummy-learn button:focus-visible { outline: 3px solid #aaf4de; outline-offset: 3px; }
+.rummy-learn button:disabled { cursor: default; opacity: .62; }
+.rummy-learn-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .75rem;
+  margin: 1rem 0;
+}
+.rummy-learn-variants button {
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  min-height: 5rem;
+  text-align: left;
+  color: #f8f5ec;
+  background: linear-gradient(140deg, #244f43, #152e2c);
+  border: 1px solid #b99e6d;
+  border-radius: 14px;
+  padding: .85rem;
+}
+.rummy-learn-variants strong { color: #ffe4ac; font-size: 1.15rem; }
+.rummy-learn-variants span, .rummy-learn-note { font-size: .9rem; color: #dcebe2; }
+.rummy-learn-variants button[aria-pressed=true] { outline: 2px solid #f4d38d; outline-offset: 2px; background: #315e4b; }
+.rummy-learn-chapters, .rummy-learn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1rem 0; }
+.rummy-learn-chapters button, .rummy-learn-actions button { min-height: 44px; }
+.rummy-learn-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem; }
+.rummy-learn-toolbar span { font-weight: 700; color: #ffe4ac; }
+.rummy-learn-toolbar button { min-height: 44px; padding: .4rem; text-decoration: underline; }
+.rummy-learn-coach { padding: .85rem 1rem; margin-top: .5rem; background: #203b3a; border-left: 4px solid #f4d38d; border-radius: 12px; }
+.rummy-learn-coach h3 { font: 600 clamp(1.3rem, 4vw, 1.75rem)/1.15 Georgia, serif; margin: .25rem 0; color: #ffe4ac; }
+.rummy-learn-coach p + p { margin-top: .4rem; }
+.rummy-learn-progress { display: block; width: 100%; height: .45rem; margin: .75rem 0; accent-color: #f4d38d; }
+.rummy-learn-table {
+  display: grid;
+  gap: .75rem;
+  padding: clamp(.65rem, 2vw, 1rem);
+  border: 1px solid #b99e6d;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 45% 15%, #326953, #102e29 85%);
+  box-shadow: inset 0 0 0 4px #17282489;
+}
+.rummy-learn-piles { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .65rem 1.5rem; }
+.rummy-learn-pile { display: grid; justify-items: center; gap: .25rem; padding: .15rem .35rem; }
+.rummy-learn-label { font-weight: 700; color: #ffe4ac; margin-bottom: .4rem; }
+.rummy-learn-hand, .rummy-learn-melds { padding-top: .55rem; border-top: 1px solid #e5c58960; }
+.rummy-learn-card-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.rummy-learn-card { padding: .12rem; border: 2px solid transparent; border-radius: 8px; }
+.rummy-learn-card[aria-pressed=true] { border-color: #ffe59d; box-shadow: 0 0 12px #ffe59d80; background: #80682b; }
+.rummy-learn-table :is(.rummy-learn-card, .rummy-learn-pile, .rummy-learn-meld) .card-artwork {
+  display: block;
+  width: clamp(44px, 8vw, 64px);
+  height: auto;
+  aspect-ratio: 5 / 7;
+  border-radius: 6px;
+  box-shadow: 0 3px 6px #0008;
+}
+.rummy-learn-table .rummy-learn-card:disabled { opacity: .9; }
+.rummy-learn-meld-grid { display: flex; flex-wrap: wrap; gap: .55rem; }
+.rummy-learn-meld { padding: .45rem; border: 1px solid #b99e6d70; border-radius: 10px; background: #122923; }
+.rummy-learn-meld .card-artwork { width: 40px !important; }
+.rummy-learn-meld button { margin-top: .4rem; min-height: 44px; }
+.rummy-learn-table .rummy-learn-actions { margin: 0; }
+.rummy-learn-length { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .85rem 0; }
+.rummy-learn-length legend { color: #ffe4ac; font-weight: 700; }
+.rummy-learn-length label { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
+.rummy-learn-length input { accent-color: #f4d38d; }
+
+@media (max-width: 700px), (max-height: 560px) {
+  .game-panel.rummy-learn-panel {
+    width: 100%;
+    max-width: none;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+  .game-panel.rummy-learn-panel > header { padding: .25rem .65rem; }
+  .game-panel.rummy-learn-panel > header h2 { font-size: 1.25rem; }
+  .rummy-learn-panel .game-panel-content { padding: .45rem .65rem; }
+  .rummy-learn { font-size: .94rem; line-height: 1.35; }
+  .rummy-learn-variants { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin: .65rem 0; }
+  .rummy-learn-variants button { padding: .4rem; min-height: 48px; align-content: center; text-align: center; }
+  .rummy-learn-variants strong { font-size: .94rem; }
+  .rummy-learn-variants span { display: none; }
+  .rummy-learn-chapters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; margin: .55rem 0; }
+  .rummy-learn-chapters button { padding: .35rem .45rem; font-size: .88rem; }
+  .rummy-learn-length { margin: .4rem 0; }
+  .rummy-learn-toolbar { font-size: .82rem; gap: 0 .5rem; }
+  .rummy-learn-toolbar button { padding: 0 .35rem; }
+  .rummy-learn-coach { padding: .45rem .65rem; margin-top: 0; }
+  .rummy-learn-coach h3 { font-size: 1.2rem; }
+  .rummy-learn-progress { margin: .4rem 0; }
+  .rummy-learn-table { gap: .35rem; padding: .45rem; }
+  .rummy-learn-table [data-needed=false] { display: none; }
+  .rummy-learn-table[data-complete=true][data-show-set=false] { display: none; }
+  .rummy-learn-hand, .rummy-learn-melds { padding-top: .35rem; }
+  .rummy-learn-label { margin-bottom: .25rem; }
+  .rummy-learn-card-row { gap: .13rem; }
+  .rummy-learn-table :is(.rummy-learn-pile, .rummy-learn-card) .card-artwork { width: clamp(32px, 10.5vw, 46px); }
+  .rummy-learn-card { padding: 0; min-width: 44px; }
+  .rummy-learn-table .rummy-learn-meld .card-artwork { width: 34px !important; }
+  .rummy-learn-table .rummy-learn-actions { gap: .35rem; }
+  .rummy-learn-actions button, .rummy-learn-meld button { padding: .35rem .45rem; font-size: .88rem; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 550px) {
+  .rummy-learn[data-practicing=true] {
+    display: grid;
+    grid-template-columns: minmax(11rem, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+    column-gap: .65rem;
+  }
+  .rummy-learn-toolbar { grid-column: 1 / -1; }
+  .rummy-learn-coach { grid-column: 1; grid-row: 2; }
+  .rummy-learn-progress { grid-column: 1; grid-row: 3; }
+  .rummy-learn-table { grid-column: 2; grid-row: 2 / 5; }
+  .rummy-learn-finish { grid-column: 1 / -1; }
+  .rummy-learn-table :is(.rummy-learn-pile, .rummy-learn-card) .card-artwork { width: 37px; }
+}

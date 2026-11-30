@@ -1,8 +1,12 @@
 # Cayea’s Game Clubhouse
 
-Play the current site: **https://cayeas-game-clubhouse.r-f-cayea.chatgpt.site**.
-The [About & Player Guide](https://cayeas-game-clubhouse.r-f-cayea.chatgpt.site/about)
+Play the current site: **https://cayeasgameclubhouse.site**.
+The [About & Player Guide](https://cayeasgameclubhouse.site/about)
 explains the games, rewards, collections, multiplayer and account features.
+See [Clubhouse Updates](https://cayeasgameclubhouse.site/updates) for public
+release notes and [Card Guru III Games projects](https://cayeasgameclubhouse.site/projects)
+for Echoes of Eternity and the upcoming Gamehub. The public log is maintained
+in `src/lib/clubhouse-updates.ts`. Add an entry there with each major release.
 
 This repository contains the complete React / TypeScript / Vite app, original
 artwork, Node/SQLite game service, Cloudflare Worker/D1 deployment, migrations
@@ -14,9 +18,8 @@ collectible-card albums live in the Clubhouse game database.
 
 | Game | Rules and features | Opponents |
 | --- | --- | --- |
-| Carrom & Disc Pool | Movable baseline striker, touch pull-back aiming arrow, light-to-hard power, first-contact and bank guides, deterministic collisions and cushion rebounds. Carrom has queen-and-cover rules; Disc Pool is a nine-disc color race. | Easy / Normal / Hard computer; two-player online |
+| Carrom & Disc Pool | Movable baseline striker, tap-and-drag aiming, separate power and Shoot controls, 0.2-degree aim buttons, 0.1-degree Fine aim, striker and puck bank guides, continuous impact physics and consistent cushion rebounds. Pull-to-shoot remains available. Carrom has queen-and-cover rules; Disc Pool is a nine-disc color race. | Easy / Normal / Hard computer; two-player online |
 | Backgammon | Standard or Nackgammon; 1/3/5/7/9-point matches, smart legal moves, doubling cube, gammons, backgammons and Crawford rule | Three computer difficulties; two-player online |
-| Crown & Court | Cayea’s original five poker-dice game, faces 9/10/J/Q/K/A; exact poker hands, Court Tally and Royal Trials; 7/14/21 turns | Three computer difficulties; free online tables for 2–4 |
 | Farkle | Six pip dice; smart scoring, hot dice, 300-point opening; Classic 10,000 or Fast 5,000; first to bank the target wins immediately | Three computer difficulties; two-player online; separate Party unlock for 3–4 |
 | Clubhouse Dominoes | Draw, Block or Muggins; highest-double opening, physical chains/spinner branches, drag-and-drop, opponent tile counts and revealed hand results | Three computer difficulties; two-player online |
 | Quintsee | Five pip dice, three rolls, freely adjustable holds, 13-category scorecard including small/large straights, five-of-a-kind celebration | Three computer difficulties; two-player online; separate Party unlock for 3–4 |
@@ -44,9 +47,8 @@ pause before replying. Interrupted commands retry their original request ID.
 - Faith 3 verified first clears pay **12–45 Faith 3 points**. 3 Gems first clears
   pay **10–50 Gems points** and one restoration star. Replays do not repeat
   first-clear rewards; Gems replays can improve saved star ratings.
-- There are six game-point balances. Quintsee, Farkle, Crown & Court,
-  Backgammon and Carrom / Disc Pool share **Dice points**. The other balances
-  are Faith 3, Gems, Rummy+, Spades and Dominoes.
+- Games use their matching point balances. See the player guide and Rewards
+  for the balances and conversions available in the current release.
 - Convert **13 game points → 10 Clubhouse Cash**, in multiples of 13. Cash has
   30% more purchasing power per unit. Conversion and spending preserve lifetime
   earnings. Cash is an in-game currency, with no withdrawal or monetary value.
@@ -80,8 +82,9 @@ fragments, ownership and credited rewards remain valid.
 
 Open crates from a game's Rewards panel or Rewards & Cash. Openings have an
 animation, synthesized sounds, a saved mute setting and reduced-motion support.
-An interrupted opening retries the same crate. Store → Fragments sells one or
-the remaining fragments, each at `ceil(set price / 3)` in points or Cash.
+An interrupted opening retries the same crate. Store → Fragments sells
+individual fragments at one-third of the listed price in points or Cash.
+Whole-unit rounding is spread across the three fragments.
 
 ## Cayea’s Collectibles — Harvest & Hearth
 
@@ -121,19 +124,12 @@ commits both sides atomically. `drizzle/0018_cayea_collectibles.sql` is additive
 Original paintings are local assets; [artwork notes](art/README.md) document
 atlas panels and deployment encodings.
 
-## Crown & Chance
+## Retired Poker Dice games
 
-An original game by Richard Cayea. Roll six poker dice and bank scoring hands or
-risk another roll. The first bank in every mode requires a pair or better.
-Play Fast (4,000 points), Long (12,000 points), or solo Score Attack (ten turns).
-Play solo, pass-and-play, against a computer, or by private online table code.
-The current multiplayer round finishes after a player reaches the target.
-Tied leaders play additional rounds until the tie breaks.
-
-Crown & Court and Crown & Chance share the Poker dice Store collection and
-equipment slot. Each set shows the same six ranks, with cosmetic Ace suits
-and deck-themed artwork. Account achievements track each game separately.
-Verified wins in either game count toward the same poker dice crate milestones.
+Crown & Court and Crown & Chance are retired from the live Clubhouse.
+Their code and assets remain available in the older repository branches for
+future Card Guru III Games work. See the [retirement update](https://cayeasgameclubhouse.site/updates#poker-dice-retirement)
+for replacement fragments and CH Cash.
 
 ## Store and customization
 
@@ -154,7 +150,7 @@ Decks, Shared D6 dice, Dominoes, Faith 3, Game modes, Frames and Wallet.
   Decorated, skull, sunburst and nautical designs: **313 points / 242 Cash**.
   Four-set nautical bundles cost **1,000 points / 770 Cash** per collection.
   Dice and domino ownership are separate; D6 dice work in compatible pip-dice
-  games, including Backgammon. Crown & Court uses separate poker-rank dice.
+  games, including Backgammon.
 - Backgammon boards: **375 Dice points / 289 Cash**; checker sets:
   **188 points / 145 Cash**. Twenty paid board and twenty checker themes are available,
   alongside included classic designs; equip each slot independently.
@@ -242,3 +238,67 @@ Current source is maintained on GitHub's `clubhouse-ready-to-run` branch. The
 repository is the complete project; the live Sites URL above is the playable
 service. Local generated data, credentials, dependencies and deployment output
 are excluded from source control.
+
+### Carrom Heritage artwork collection
+
+Eight supplied illustrations become playable cosmetic boards: Crimson Lotus,
+Sapphire Rosette, Peacock Court, Amethyst Bloom, Golden Sun, Silver Moon,
+Turquoise Dreamcatcher and Celtic Tree. Each has its own matching striker and
+puck set: 24 independent items and eight discounted three-piece theme bundles.
+Store → Carrom → Heritage collection previews and sells them for Carrom points
+or Clubhouse Cash. All 24 individual pieces are in the Carrom crate fragment
+pool; three matching fragments complete a piece. Store → Fragments → Carrom →
+Heritage collection also sells missing fragments. Both Carrom and Disc Pool use
+the equipped board, striker and pucks independently. Cosmetics do not affect
+physics. Existing six mandala themes, purchases and complete bundle stay intact.
+
+Every game has seven emotes with a three-second sender cooldown and a mute
+control. Shared-table messages are limited to table members; solo reactions
+stay on the device.
+
+### Seven-day login crates
+
+Discover and Rewards show a server-backed seven-day login reward track. Claim
+once per Eastern calendar date; missed days pause progress and the eighth claim
+starts another cycle. Cash is 25/40/60/85/115/150/200 and random fragments rise
+from 1 to 7. A random game-points currency receives 25–35, 36–46, 47–57, 58–68,
+69–79, 80–90 or 91–100 points. All nine collectible types can drop; fragments
+combine with existing crate and purchase progress. Wallet revision guards and
+date-keyed receipts make retries and simultaneous claims pay only once. No
+client-selected reward, date advancement, or game-crate milestone is accepted.
+
+### Per-game daily bonuses and missions
+
+Each of 14 games has a once-per-Eastern-date 5 Cash completion bonus. Full
+server-verified matches count for winners and losers; puzzles use verified run
+clears, including replays. Guest practice, abandoned matches and local
+pass-and-play do not count. Atomic completion events preserve progress across
+rematches and reloads. Two distinct daily quests are allocated from eight
+missions; one free replacement of an unclaimed quest is allowed per date.
+Quest rewards are 15–20 relevant game points, separate from win rewards and
+the seven-day login track. Wallet revision guards prevent duplicate claims and
+resolve races between claiming and replacing a quest.
+
+### Multiplayer leaderboards
+
+Public weekly and monthly top-50 overall standings count only authoritative
+multiplayer wins against signed-in humans. Atomic per-member/game/match
+receipts prevent duplicate wins. Monday-based weeks and calendar months reset
+at midnight Eastern; ties use earliest last winning timestamp then player ID.
+Cash prizes range from 50–1,000 weekly and 200–4,000 monthly. Historical
+standings and unexpired prizes remain available; claims are wallet-guarded and
+once per member/period. Bot games, puzzles, ties and abandoned matches do not
+rank. Poker+ additionally requires at least five hands and one clear winner.
+
+### Painted boosters, smart trade and the 6,000 Cash jackpot
+
+The four booster rarities use master illustrations with grey/green/blue/purple
+foil. Generated source PNGs are in art/booster-packs; release AVIFs are in
+public/booster-art. Smart trade exposes another gamer’s collected cards only,
+honors blocks, and allows requests solely for missing cards with spare copies.
+Players offer mutually missing same-rarity duplicates or the fixed Cash price;
+the recipient accepts or declines. Ownership, missing status, wallet balances
+and blocks are rechecked atomically at acceptance. First copies are protected.
+The album jackpot is 6,000 Cash; players who received the old 4,000 payout
+receive the remaining 2,000 on album read, once. Each seven-day login claim adds
+one booster: Common on Days 1–2, Uncommon 3–4, Rare 5–6 and Ultra-rare 7.

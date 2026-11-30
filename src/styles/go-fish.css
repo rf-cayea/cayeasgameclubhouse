@@ -1,0 +1,67 @@
+.fish-scene{--menu-bg:#142d35;--menu-panel:#203e47;--menu-accent:#f4d38d;--menu-line:#d0b47766;background:radial-gradient(ellipse at top,#235c61,#101d29);color:#f5f0df;min-height:100dvh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.fish-main{width:min(100%,900px);margin:auto;min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;padding:14px;display:flex;flex-direction:column;gap:12px}
+.fish-setup>p{line-height:1.5;margin:10px 0}.fish-eyebrow,.canasta-eyebrow{font-size:11px;letter-spacing:.12em;color:#f4d38d}.fish-steps{list-style:decimal;padding:12px 12px 12px 30px;background:#102b33;border-radius:12px;font-size:14px;line-height:1.65}
+.fish-setup .fd-mode-switch{display:flex;gap:4px}.fish-setup .fd-mode-switch button{flex:1;padding:10px 8px;min-height:44px;border-radius:8px}.fish-setup .fd-mode-switch button[aria-pressed=true]{background:#e6c785;color:#162d35;font-weight:700}
+.fish-setup label{display:grid;margin:12px 0}.canasta-setup-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.canasta-setup-actions button,.canasta-setup-actions a{min-height:44px;padding:10px 16px;border-radius:10px;background:#244650}
+.canasta-scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:10px}.canasta-scoreboard>div{background:#183a43;border:1px solid #d0b47766;border-radius:12px;padding:10px;display:grid;gap:5px}.canasta-scoreboard strong{font-size:28px;color:#f4d38d}.canasta-scoreboard small{font-size:12px;overflow-wrap:anywhere;line-height:1.4}
+.canasta-status{padding:12px;border-radius:12px;background:#254b50;color:#ffe1a0;font-weight:700;text-align:center}.fish-last-move{font-size:14px;line-height:1.5;min-height:42px;background:#112e38;padding:10px;border-radius:10px}
+.fish-hand{padding:12px;background:#112e38;border:1px solid #d0b47766;border-radius:14px}.fish-hand h2{font-size:18px;color:#f4d38d}.fish-hand p{font-size:14px;margin:8px 0}.fish-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:8px;margin:12px 0}.fish-rank{display:flex;flex-direction:column;align-items:center;min-width:0;padding:4px;border:2px solid transparent;border-radius:10px;background:#244650;touch-action:manipulation}.fish-rank>svg{width:56px;height:78px;pointer-events:none}.fish-rank strong{font-size:11px;line-height:1.6}.fish-rank[aria-pressed=true]{border-color:#ffe19a;box-shadow:0 0 12px #ffe19a66}.fish-rank:focus-visible{outline:3px solid #9af0d0;outline-offset:2px}.fish-scene button:disabled{opacity:.55;cursor:default}.fish-ask{width:100%;min-height:48px;font-size:16px;margin:8px 0}.fish-hand small{display:block;line-height:1.5;font-size:12px}.fish-main>[role=alert]{padding:12px;background:#502b30;border:1px solid #ffb7a4;border-radius:10px}
+@media(max-width:480px){.fish-main{padding:8px;gap:8px}.fish-scene .clubhouse-setup{padding:16px}.fish-ranks{grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:5px}.fish-steps{font-size:13px}.canasta-scoreboard>div{padding:8px}}
+
+.fish-scoreboard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fish-book-score { min-width: 0; padding: .65rem .8rem; background: #102d38; border: 1px solid #e1c48160; border-radius: 12px; }
+.fish-book-score h2 { display: flex; align-items: center; justify-content: space-between; gap: .45rem; font-weight: 650; }
+.fish-book-score h2 strong { font-size: 1.4rem; color: #ffe1a0; }
+.fish-book-score small { color: #c1d5d7; }
+.fish-book-score ul { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
+.fish-book-score li { display: inline-flex; align-items: center; gap: .18rem; border-radius: 5px; background: #f6ebce; color: #132c31; padding: .11rem .3rem; font: 700 .88rem/1.3 system-ui; }
+.fish-book-score li b { padding-right: .1rem; }
+.fish-book-score [data-red="true"] { color: #a02c39; }
+
+.fish-turn-status, .fish-request { background: #173944; border: 1px solid #72c7c080; border-radius: 12px; text-align: center; padding: .65rem .85rem; }
+.fish-turn-status { color: #f4dfac; font-weight: 650; }
+.fish-request { position: sticky; top: 0; z-index: 2; box-shadow: 0 5px 14px #041c2866; }
+.fish-request[data-incoming="true"] { border-color: #f0ce79; }
+.fish-request-copy { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: .6rem; font-weight: 650; }
+.fish-request-copy strong { font: 750 clamp(1.55rem, 5vw, 2.45rem)/1.12 Georgia, serif; color: #ffe3a5; }
+.fish-request[data-incoming="true"] .fish-request-copy strong { animation: fish-rank-signal .82s ease-in-out 2; }
+.fish-request p { margin: .32rem 0; font-size: .9rem; }
+.fish-respond { display: grid; justify-items: center; gap: .35rem; }
+.fish-respond .btn-gold { min-height: 44px; padding: .52rem 1.2rem; }
+.fish-match-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.fish-match-cards button { display: grid; justify-items: center; gap: .16rem; padding: .22rem .35rem; border: 2px solid #75b8b066; border-radius: 8px; background: #0c2937; color: #f7f2e6; font-size: .8rem; text-transform: capitalize; }
+.fish-match-cards svg { width: 44px; height: auto; pointer-events: none; }
+.fish-match-cards [aria-pressed="true"] { border-color: #ffe19a; box-shadow: 0 0 .5rem #ffe19a66; }
+.fish-match-cards button:focus-visible, .fish-respond button:focus-visible { outline: 2px solid #9af0d0; outline-offset: 2px; }
+.fish-pond-button { font-size: 1.05rem; }
+.fish-table-meta { display: flex; flex-wrap: wrap; gap: .25rem .85rem; font-size: .8rem; color: #c0d9d9; }
+.fish-last-move { min-height: 0; }
+.fish-hand h2 span { color: #c1d5d7; font: 500 .82rem system-ui; margin-inline-start: .45rem; }
+.fish-faces { display: flex; justify-content: center; min-height: 54px; }
+.fish-faces svg { flex: 0 0 auto; width: 40px; height: auto; pointer-events: none; position: relative; filter: drop-shadow(-2px 0 1px #071a2877); }
+.fish-faces svg + svg { margin-inline-start: -20px; }
+.fish-rank strong { font-size: .8rem; }
+.fish-ranks { grid-template-columns: repeat(auto-fit, minmax(87px, 1fr)); }
+.fish-celebration { display: grid; place-items: center; position: fixed; inset: 0; z-index: 75; pointer-events: none; padding: 12px; }
+.fish-celebration-card { width: min(92vw, 29rem, 126dvh); aspect-ratio: 3 / 2; position: relative; isolation: isolate; overflow: hidden; border: 2px solid #abede6; border-radius: 18px; background: #0a2835; box-shadow: 0 0 2rem #4fccc56b, 0 1.25rem 4.5rem #001219cf; animation: fish-reveal 1.9s ease both; }
+.fish-celebration-card img { width: 100%; height: 100%; object-fit: cover; display: block; animation: fish-lunge 1.15s cubic-bezier(.13,.8,.3,1) both; }
+.fish-celebration-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 52%, #041426dc); }
+.fish-celebration-card strong { position: absolute; z-index: 1; bottom: 4%; inset-inline: 0; text-align: center; color: #fff0ad; font: 900 clamp(2rem, 10vw, 4.5rem)/1 Georgia, serif; text-shadow: 0 2px #055b64, 0 5px 16px #00151f; animation: fish-callout .63s cubic-bezier(.12,.7,.19,1.4) both; }
+@keyframes fish-rank-signal { 50% { text-shadow: 0 0 15px #f6c755; transform: scale(1.07); } }
+@keyframes fish-reveal { 0% { opacity: 0; transform: translateY(12px) scale(.92); } 12%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes fish-lunge { from { transform: scale(1); } to { transform: scale(1.04) translateX(1%); } }
+@keyframes fish-callout { 0% { opacity: 0; transform: translateY(14px) scale(.78); } 100% { opacity: 1; transform: none; } }
+:root[data-motion="reduced"] .fish-scene :is(.fish-request-copy strong, .fish-celebration-card, .fish-celebration-card img, .fish-celebration-card strong) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .fish-scene :is(.fish-request-copy strong, .fish-celebration-card, .fish-celebration-card img, .fish-celebration-card strong) { animation: none; }
+}
+@media (max-width: 480px) {
+  .fish-ranks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fish-faces svg { width: 33px; }
+  .fish-faces svg + svg { margin-inline-start: -17px; }
+  .fish-book-score { padding: .45rem .55rem; }
+  .fish-book-score h2 { font-size: .9rem; }
+}
+@media (max-width: 355px) {
+  .fish-ranks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

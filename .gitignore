@@ -17,4 +17,10 @@ __pycache__/
 .sites-runtime/
 .wrangler/
 outputs/
-/freebuff-sites-build/
+
+mobile-qa.html
+
+node_modules
+
+native/build/
+native/out/

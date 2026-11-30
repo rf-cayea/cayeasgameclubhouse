@@ -72,10 +72,10 @@ describe('Dominoes real HTTP boundary',()=>{
       view=await command(actors[seat]!,{operation:'move',code:view.code,revision:view.revision,move:view.phase==='roundOver'?{t:'next'}:best?{t:'play',tile:best.tile,end:best.end}:view.canDraw?{t:'draw'}:{t:'pass'}});
     }
     expect(view.phase).toBe('finished');const winner=actors[view.winner!]!;
-    const done=await(await get(`/api/dominoes/room/${view.code}`,winner)).json() as DominoRoomView;expect(done.reward).toMatchObject({status:'credited',amount:50});
+    const done=await(await get(`/api/dominoes/room/${view.code}`,winner)).json() as DominoRoomView;expect(done.reward).toMatchObject({status:'credited',amount:85});
     for(let n=0;n<2;n++){
       const economy=await(await get('/api/economy',winner)).json() as EconomyView;
-      expect(economy.wallet.domino_points).toBe(50);expect(economy.stats).toMatchObject({dominoWins:1,dominoHumanWins:1,gamesPlayed:1});
+      expect(economy.wallet.domino_points).toBe(85);expect(economy.stats).toMatchObject({dominoWins:1,dominoHumanWins:1,gamesPlayed:1});
       expect(economy.achievements.find(a=>a.id==='dominoes-victory-1')?.unlocked).toBe(true);
       expect(economy.history.filter(h=>h.source.startsWith('dominoes:win:'))).toHaveLength(1);
     }

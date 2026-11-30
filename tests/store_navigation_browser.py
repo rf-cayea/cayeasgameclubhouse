@@ -51,7 +51,7 @@ class StoreFixture(EconomyFixture):
 
 def category(page,label):page.get_by_role('navigation',name='Store categories',exact=True).get_by_role('link',name=label,exact=True).click()
 def buy(page,item_id,payment='points'):
- item=page.locator(f'[data-store-item="{item_id}"]');item.get_by_role('button',name='Buy · 100 points' if payment=='points' else 'Buy · 77 Cash',exact=True).click();page.get_by_role('button',name='Confirm purchase',exact=True).click();expect(item.get_by_text('Owned permanently',exact=True)).to_be_visible()
+ item=page.locator(f'[data-store-item="{item_id}"]');item.get_by_role('button',name='Buy · 100 points' if payment=='points' else 'Buy · 77 CH Cash',exact=True).click();page.get_by_role('button',name='Confirm purchase',exact=True).click();expect(item.get_by_text('Owned permanently',exact=True)).to_be_visible()
 def fitted(page):assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
 
 def run(base):
@@ -69,12 +69,12 @@ def run(base):
   expect(page.get_by_role('heading',name='The Faith 3 atelier',exact=True)).to_have_count(0);expect(page.get_by_role('region',name='Custom profile image',exact=True)).to_have_count(0)
   page.get_by_role('button',name='Next products',exact=True).click();assert products.evaluate_all('nodes=>nodes.map(n=>n.getAttribute("aria-label"))')!=original
   page.get_by_role('button',name='Previous products',exact=True).click();assert products.evaluate_all('nodes=>nodes.map(n=>n.getAttribute("aria-label"))')==original
-  page.get_by_label('Search tables',exact=True).fill('Midnight Sapphire');expect(products).to_have_count(1);expect(products).to_contain_text('100 Rummy+ points or 77 Clubhouse Cash')
+  page.get_by_label('Search tables',exact=True).fill('Midnight Sapphire');expect(products).to_have_count(1);expect(products).to_contain_text('100 Rummy+ points or 77 CH Cash')
   page.get_by_label('Search tables',exact=True).fill('');page.get_by_role('checkbox',name='Owned only',exact=True).check();expect(products).to_have_count(1);page.get_by_role('checkbox',name='Owned only',exact=True).uncheck()
   page.get_by_label('Search tables',exact=True).fill('Nocturne Gold');before=fixture.wallets[ADMIN]['rummy_points'];buy(page,'rummy-table-nocturne');assert fixture.wallets[ADMIN]['rummy_points']==before-100
   products.get_by_role('button',name='Use design',exact=True).click();expect(products.get_by_role('button',name='Equipped',exact=True)).to_be_disabled()
   page.get_by_role('group',name='Card game',exact=True).get_by_role('button',name='Spades',exact=True).click();expect(page.get_by_role('heading',name='Spades tables',exact=True)).to_be_visible()
-  page.get_by_label('Search tables',exact=True).fill('Rosewood');expect(products).to_have_count(1);expect(products).to_contain_text('100 Spades points or 77 Clubhouse Cash');before=fixture.wallets[ADMIN]['spades_points'];buy(page,'spades-table-ember');assert fixture.wallets[ADMIN]['spades_points']==before-100
+  page.get_by_label('Search tables',exact=True).fill('Rosewood');expect(products).to_have_count(1);expect(products).to_contain_text('100 Spades points or 77 CH Cash');before=fixture.wallets[ADMIN]['spades_points'];buy(page,'spades-table-ember');assert fixture.wallets[ADMIN]['spades_points']==before-100
   products.get_by_role('button',name='Equip',exact=True).click();expect(products.get_by_role('button',name='Equipped',exact=True)).to_be_disabled()
   checks.append('Categories, game switches, pagination, search and owned-only filtering reach tables without a long catalog; old and new tables charge exactly 100 points')
   category(page,'Decks');expect(page.get_by_role('heading',name='Shared card decks',exact=True)).to_be_visible();assert page.locator('.store-product-panel .artist-deck-showcase').count()==0
@@ -94,7 +94,7 @@ def run(base):
   fixture.fail_equip=True;rose.get_by_role('button',name='Equip skin',exact=True).click();expect(faith.get_by_role('alert')).to_contain_text('previous skin is unchanged');expect(jade.get_by_role('button',name='Equipped',exact=True)).to_be_disabled();expect(rose.get_by_role('button',name='Equip skin',exact=True)).to_be_enabled()
   checks.append('Faith shows Equipped from the confirmed response before refresh, rejects a stale wallet response, survives category changes and keeps the old skin on failure')
   page.goto(base+'/store#spades-partnerships');expect(page.get_by_role('heading',name='Spades Partnerships · 2 vs 2',exact=True)).to_be_visible();expect(page.get_by_role('navigation',name='Store categories').get_by_role('link',name='Game modes',exact=True)).to_have_attribute('aria-current','page')
-  expect(page.get_by_role('navigation',name='Store categories').get_by_role('link',name='Village',exact=True)).to_have_count(0);category(page,'Wallet');expect(page.get_by_role('button',name='Convert to Cash',exact=True)).to_be_visible()
+  expect(page.get_by_role('navigation',name='Store categories').get_by_role('link',name='Village',exact=True)).to_have_count(0);category(page,'Wallet');expect(page.get_by_role('button',name='Convert to CH Cash',exact=True)).to_be_visible()
   checks.append('Existing Faith and Spades mode links select the right section; retired village category is absent; wallet conversion is one category away')
   category(page,'Frames');custom=page.get_by_role('region',name='Custom profile image',exact=True)
   custom.get_by_label('Profile image points source',exact=True).select_option('spades');before=fixture.wallets[ADMIN]['spades_points'];buy(page,'profile-image-circle');assert fixture.wallets[ADMIN]['spades_points']==before-100
@@ -107,7 +107,7 @@ def run(base):
    if game:custom.get_by_label('Profile image points source',exact=True).select_option(game)
    buy(page,'profile-image-'+shape,payment);assert fixture.wallets[ADMIN][field]==before-(77 if payment=='cash' else 100)
   assert len([id for id in fixture.wallets[ADMIN]['owned'] if id.startswith('profile-image-')])==4
-  checks.append('Each shape is separately purchased for 100 chosen game points or 77 Cash; collecting circle does not unlock diamond, square or portrait')
+  checks.append('Each shape is separately purchased for 100 chosen game points or 77 CH Cash; collecting circle does not unlock diamond, square or portrait')
   page.goto(base+'/profile');custom=page.get_by_role('region',name='Custom profile image',exact=True)
   for shape in ['diamond','square','portrait']:
    custom.get_by_role('button',name=shape+' profile frame',exact=True).click();expect(page.locator(f'.social-profile-preview [data-image-shape="{shape}"] img')).to_be_visible();page.get_by_role('button',name='Save profile',exact=True).click();expect(page.get_by_text('Your player profile is saved.',exact=True)).to_be_visible()

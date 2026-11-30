@@ -2,9 +2,9 @@
 
 ## Play the published site
 
-**https://cayeas-game-clubhouse.r-f-cayea.chatgpt.site**
+**https://cayeasgameclubhouse.site**
 
-No download is needed. [About & Player Guide](https://cayeas-game-clubhouse.r-f-cayea.chatgpt.site/about)
+No download is needed. [About & Player Guide](https://cayeasgameclubhouse.site/about)
 explains all ten game entries, reward crates, collectible cards, the Store and
 online play. Guest practice is available; sign in before starting a reward game.
 

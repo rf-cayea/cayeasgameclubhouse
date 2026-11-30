@@ -20,7 +20,7 @@ async function setup(backend:'node'|'d1'){
  const cloud=backend==='d1'?new TestD1():null,local=cloud?null:new RoomStore(':memory:'),raw=cloud?.sqlite??local!.db;
  if(local){new SpadesRoomStore(raw);initializeSocialNode(raw);initializeEconomyNode(raw);initializeFarkleNode(raw);initializeMatchmakingNode(raw);}cleanup.push(()=>raw.close());
  const binding=cloud??nodeSocialBinding(raw),store=new FarkleRoomStore(binding,Date.now,()=>.25),economy=new EconomyStore(binding),discovery=new MatchmakingStore(binding);
- const init=async(actor:Identity)=>economy.ensureMember(actor,{wallet:{dice_points:1200,points:1000,owned:[...actor.owned??[]],equipped:{}},awards:[]});
+ const init=async(actor:Identity)=>economy.ensureMember(actor,{wallet:{dice_points:1200,carrom_points:1200,points:1000,owned:[...actor.owned??[]],equipped:{}},awards:[]});
  return{store,economy,discovery,raw,init};
 }
 describe.each(['node','d1'] as const)('Fast Farkle and Party on %s',backend=>{
@@ -38,7 +38,7 @@ describe.each(['node','d1'] as const)('Fast Farkle and Party on %s',backend=>{
   seed(300,[4950,0]);room=(await send(store,host,{operation:'move',code:room.code,revision:room.revision,move:{t:'bank'}})).view;expect(room.status).toBe('finished');expect(room.state).toMatchObject({target:5000,scores:[5250,0],winners:[0],finalTurns:[],turn:0});
   await expect(send(store,peer,{operation:'move',code:room.code,revision:room.revision,move:{t:'roll'}})).rejects.toMatchObject({code:'table_closed'});
   const evidence=JSON.parse(raw.prepare('SELECT payload FROM farkle_rewards').get()!.payload as string) as FarkleMatchReward;expect(evidence.target).toBe(5000);expect(farkleWinner(evidence)).toBe(host.principal.slice(7));expect(farkleWinner({...evidence,target:10000})).toBeNull();
-  await economy.syncTrustedRewards(host);await economy.syncTrustedRewards(host);const data=await economy.read(host);expect(data.wallet.dice_points).toBe(1250);expect(data.diceCrates?.totalEarned).toBe(0);expect(data.diceCrates?.progress?.humanWins).toBe(1);expect(data.stats.farkleWins).toBe(1);await expect(economy.claimFarkleReward({...evidence,target:10000})).rejects.toMatchObject({code:'reward_unverified'});
+  await economy.syncTrustedRewards(host);await economy.syncTrustedRewards(host);const data=await economy.read(host);expect(data.wallet.dice_points).toBe(1285);expect(data.diceCrates?.totalEarned).toBe(0);expect(data.diceCrates?.progress?.humanWins).toBe(1);expect(data.stats.farkleWins).toBe(1);await expect(economy.claimFarkleReward({...evidence,target:10000})).rejects.toMatchObject({code:'reward_unverified'});
  });
  it.each([3,4])('requires durable Party ownership to host and join %i-player tables, including public matchmaking',async seats=>{
   const{store,economy,discovery,init}=await setup(backend),host=member(0,['farkle-party']),peer=member(1),claimed=member(2,['farkle-party']),quintsee=member(3,['five-dice-party']);for(const p of [host,peer,quintsee])await init(p);await init(member(2));

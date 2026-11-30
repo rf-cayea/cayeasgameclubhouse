@@ -1,6 +1,6 @@
 {
   "name": "cayeas-game-clubhouse",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,12 +9,15 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "start": "node --use-env-proxy --import tsx server/index.ts",
-    "build": "vite build && tsc --noEmit",
+    "build": "node scripts/build-sites.mjs",
     "typecheck": "tsr generate && tsc --noEmit",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "build:sites": "node scripts/build-sites.mjs",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "build:web": "vite build && tsc --noEmit",
+    "build:native": "sh scripts/build-native.sh",
+    "media:manifest": "python3 scripts/build-media-manifest.py"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

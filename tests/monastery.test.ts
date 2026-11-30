@@ -12,7 +12,7 @@ import type { EconomyWallet } from '../src/lib/economy-protocol';
 const databases: TestD1[] = [];
 afterEach(() => databases.splice(0).forEach(db => db.sqlite.close()));
 const user = '11111111-1111-4111-8111-111111111111', actor = { principal: `member:${user}`, jokers: false };
-const wallet: EconomyWallet = { points: 3000, f3_points: 0, gems_points: 0, rummy_points: 0, spades_points: 0,dice_points:0,domino_points:0, lifetime_points: 0, owned: [], equipped: {}, pending_perks: {} };
+const wallet: EconomyWallet = {backgammon_points:0,farkle_points:0,crown_court_points:0,crown_chance_points:0,crazy_eights_points:0,hearts_points:0,canasta_points:0,solitaire_points:0,mancala_points:0,billiards_points:0,go_fish_points:0,poker_dice_points:0, points: 3000, f3_points: 0, gems_points: 0, rummy_points: 0, spades_points: 0,dice_points:0,carrom_points:0,domino_points:0, cribbage_points:0,mahjong_points:0,lifetime_points: 0, owned: [], equipped: {}, pending_perks: {} };
 async function setup(earned = 0, legacy = false) {
   const db = new TestD1(); databases.push(db); const economy = new EconomyStore(db);
   await economy.ensureMember(actor, { wallet, awards: [] });

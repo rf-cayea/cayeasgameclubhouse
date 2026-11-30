@@ -1,3 +1,4 @@
+import { validCardRewardAmount } from './reward-rates';
 import type { Level } from './rummy';
 import type { RewardTier } from './rummy-rewards';
 import { CARD_WIN_POINTS } from './reward-rates';
@@ -26,5 +27,5 @@ export function farkleWinner(result: FarkleMatchReward): string | null {
 }
 export function validFarkleReceipt(result: FarkleMatchReward, receipt: FarkleReceipt) {
   const tier=farkleRewardTier(result.mode,result.players),winner=farkleWinner(result);
-  return Boolean(tier && winner && receipt && receipt.match_id===result.match_id && receipt.user_id===winner && receipt.tier===tier && receipt.amount===CARD_WIN_POINTS[tier] && receipt.source===`farkle:win:${result.match_id}` && typeof receipt.already_credited==='boolean');
+  return Boolean(tier && winner && receipt && receipt.match_id===result.match_id && receipt.user_id===winner && receipt.tier===tier && validCardRewardAmount(tier,receipt.amount) && receipt.source===`farkle:win:${result.match_id}` && typeof receipt.already_credited==='boolean');
 }

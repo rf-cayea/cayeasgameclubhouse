@@ -58,7 +58,7 @@ describe.each(['node','d1'] as const)('authoritative Dominoes on %s',kind=>{
     expect((view.turn===0?peer:view).legal).toEqual([]);
     await expect(store().get(view.code,guest(3).principal)).rejects.toMatchObject({status:403});
   });
-  it('requires two ready players, host authority to start, and rejects a next-hand request mid-play',async()=>{
+  it('requires two ready players and host authority, including the next hand',async()=>{
     const {command,store,online}=setup(kind),a=guest(),b=guest(1);
     let {view}=await command(a,{operation:'create',name:'Host',options:settings});
     await expect(command(a,{operation:'start',code:view.code,revision:view.revision})).rejects.toMatchObject({code:'not_ready'});
@@ -68,22 +68,7 @@ describe.each(['node','d1'] as const)('authoritative Dominoes on %s',kind=>{
     const table=await online();view=table.view;
     const wrong=table.actors[1-view.turn]!;
     await expect(command(wrong,{operation:'move',code:view.code,revision:view.revision,move:{t:'pass'}})).rejects.toMatchObject({code:'illegal_move'});
-    // Dealing is legal only once the hand is over, but then it belongs to either player.
-    await expect(command(table.actors[1]!,{operation:'move',code:view.code,revision:view.revision,move:{t:'next'}})).rejects.toMatchObject({code:'illegal_move'});
-  });
-  it('lets either player deal the next hand, so an absent host cannot stall the match',async()=>{
-    const {command,store,online}=setup(kind),{actors,view:opening}=await online();
-    let view=opening;
-    for(let n=0;n<400&&view.phase!=='roundOver';n++){
-      const seat=view.turn;view=await store().get(view.code,actors[seat]!.principal);
-      const best=[...view.legal].sort((a,b)=>b.points-a.points||dominoValue(b.tile)-dominoValue(a.tile))[0];
-      const move:DominoMove=best?{t:'play',tile:best.tile,end:best.end}:view.canDraw?{t:'draw'}:{t:'pass'};
-      view=(await command(actors[seat]!,{operation:'move',code:view.code,revision:view.revision,move})).view;
-    }
-    expect(view.phase).toBe('roundOver');
-    const dealt=(await command(actors[1]!,{operation:'move',code:view.code,revision:view.revision,move:{t:'next'}})).view;
-    expect(dealt.phase).toBe('play');expect(dealt.round).toBe(view.round+1);
-    expect(dealt.players.map(p=>p.count)).toEqual([7,7]);
+    await expect(command(table.actors[1]!,{operation:'move',code:view.code,revision:view.revision,move:{t:'next'}})).rejects.toMatchObject({code:'not_host'});
   });
   it('commits retries and concurrent actions once, rejects stale revisions and action-ID reuse',async()=>{
     const {online,store,raw}=setup(kind),{actors,view}=await online();
@@ -115,19 +100,19 @@ describe.each(['node','d1'] as const)('authoritative Dominoes on %s',kind=>{
     expect(winner).toBe(ids[end.winner!]);expect(result.variant).toBe(variant);expect(result.players.map(p=>p.user_id)).toEqual(ids);
     expect(end.revealedHands).toHaveLength(2);expect(result).not.toHaveProperty('hands');
     const economy=new EconomyStore(binding);await Promise.all(actors.map(actor=>economy.ensureMember(actor)));
-    const receipt=await economy.claimDominoReward(result);expect(receipt).toMatchObject({amount:50,already_credited:false,tier:'humans'});
-    expect(await economy.claimDominoReward(result)).toMatchObject({amount:50,already_credited:true});
+    const receipt=await economy.claimDominoReward(result);expect(receipt).toMatchObject({amount:85,already_credited:false,tier:'humans'});
+    expect(await economy.claimDominoReward(result)).toMatchObject({amount:85,already_credited:true});
     const won=await economy.read(actors[end.winner!]!),lost=await economy.read(actors[1-end.winner!]!);
-    expect(won.wallet.domino_points).toBe(50);expect(won.stats).toMatchObject({dominoWins:1,dominoHumanWins:1,gamesPlayed:1});expect(lost.wallet.domino_points).toBe(0);
+    expect(won.wallet.domino_points).toBe(85);expect(won.stats).toMatchObject({dominoWins:1,dominoHumanWins:1,gamesPlayed:1});expect(lost.wallet.domino_points).toBe(0);
     expect((await store().get(end.code,actors[end.winner!]!.principal)).reward.status).toBe('credited');
     await expect(economy.claimDominoReward({...result,scores:[999,0]})).rejects.toMatchObject({code:'reward_unverified'});
     const achievement=won.achievements.find(a=>a.id==='dominoes-victory-1');expect(achievement?.unlocked).toBe(true);
     const winnerActor=actors[end.winner!]!;
     await economy.command(winnerActor,{operation:'claim_achievement',achievementId:'dominoes-victory-1'});
     const collected=await economy.read(winnerActor);
-    expect(collected.wallet.domino_points).toBe(70);expect(collected.wallet.points).toBe(2);
+    expect(collected.wallet.domino_points).toBe(105);expect(collected.wallet.points).toBe(2);
     await economy.command(winnerActor,{operation:'claim_achievement',achievementId:'dominoes-victory-1'});
-    expect(await economy.wallet(winnerActor)).toMatchObject({domino_points:70,points:2});
+    expect(await economy.wallet(winnerActor)).toMatchObject({domino_points:105,cribbage_points:0,mahjong_points:0,points:2});
     expect(collected.achievements.find(badge=>badge.id==='dominoes-victory-1')?.claimed).toBe(true);
 
     expect(raw.prepare("SELECT count(*) n FROM economy_ledger WHERE source LIKE 'dominoes:win:%'").get()!.n).toBe(1);

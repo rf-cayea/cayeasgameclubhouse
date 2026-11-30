@@ -1,0 +1,7 @@
+import {createFileRoute,Link} from '@tanstack/react-router';
+import {useState} from 'react';
+import {HubNav} from '@/components/HubNav';
+import {GAME_LIBRARY,gamePath,readGameList} from '@/lib/game-library';
+import '@/styles/home-shortcuts.css';
+export const Route=createFileRoute('/my-games')({head:()=>({meta:[{title:'My games — Cayea’s Game Clubhouse'}]}),component:MyGames});
+function MyGames(){const [recent]=useState(()=>readGameList('clubhouse-recent-v1'));return <><HubNav/><main className="my-games-shell"><header><div><p className="gaming-eyebrow">PICK UP WHERE YOU LEFT OFF</p><h1>My games</h1><p>Only games you’ve opened, with the most recent first.</p></div><Link to="/" hash="game-library" className="secondary-button">Discover all games →</Link></header>{recent.length?<div className="accessed-games">{recent.map((slug,index)=>{const game=GAME_LIBRARY[slug];return <a key={slug} href={gamePath(slug)}><span className="accessed-game-icon" aria-hidden="true">{game.symbol}</span><span><small>{index===0?'LAST OPENED':game.category.toUpperCase()}</small><strong>{game.label}</strong><em>{game.mode}</em></span><b aria-hidden="true">→</b></a>;})}</div>:<div className="my-games-empty"><h2>Your next game belongs here.</h2><p>Open a game from Discover and it will appear here for quick access.</p><Link to="/" hash="game-library" className="neon-button">Find your first game →</Link></div>}<p className="library-device-note">Opened games are remembered on this device. Opening a game adds it here; match progress and rewards follow your account.</p></main></>;}

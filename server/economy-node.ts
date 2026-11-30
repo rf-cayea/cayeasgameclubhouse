@@ -1,3 +1,4 @@
+import { initializeClassicCardNode } from './classic-card-node';
 import { initializeCrownChanceNode } from './crown-chance-node';
 import { initializeCrownCourtNode } from './crown-court-node';
 import { initializeFarkleNode } from './farkle-node';
@@ -10,11 +11,16 @@ const ECONOMY_SCHEMA = "CREATE TABLE IF NOT EXISTS `economy_ledger` (\n\t`id` te
 export function initializeEconomyNode(db: DatabaseSync) {
   db.exec('CREATE TABLE IF NOT EXISTS command_guards(valid INTEGER NOT NULL CONSTRAINT room_revision_matches CHECK(valid=1))');
   db.exec(ECONOMY_SCHEMA);
+  db.exec('CREATE TABLE IF NOT EXISTS daily_match_events(user_id TEXT NOT NULL,game TEXT NOT NULL,match_id TEXT NOT NULL,day_key TEXT NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(user_id,game,match_id)); CREATE INDEX IF NOT EXISTS daily_match_events_member_day ON daily_match_events(user_id,day_key); CREATE TABLE IF NOT EXISTS multiplayer_win_events(user_id TEXT NOT NULL,game TEXT NOT NULL,match_id TEXT NOT NULL,week_key TEXT NOT NULL,month_key TEXT NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(user_id,game,match_id)); CREATE INDEX IF NOT EXISTS multiplayer_wins_week ON multiplayer_win_events(week_key,user_id); CREATE INDEX IF NOT EXISTS multiplayer_wins_month ON multiplayer_win_events(month_key,user_id);');
   initializeFiveDiceNode(db); initializeFarkleNode(db);
   initializeCrownCourtNode(db);
   initializeCrownChanceNode(db);
+  initializeClassicCardNode(db);
   initializeDominoNode(db);
+  if (!(db.prepare('PRAGMA table_info(economy_wallets)').all() as { name: string }[]).some(column => column.name === 'carrom_points')) db.exec('ALTER TABLE economy_wallets ADD COLUMN carrom_points INTEGER NOT NULL DEFAULT 0');
   if (!(db.prepare('PRAGMA table_info(economy_wallets)').all() as { name: string }[]).some(column => column.name === 'domino_points')) db.exec('ALTER TABLE economy_wallets ADD COLUMN domino_points INTEGER NOT NULL DEFAULT 0');
+  for(const field of ['backgammon_points','farkle_points','crown_court_points','crown_chance_points','crazy_eights_points','hearts_points','canasta_points','solitaire_points','mancala_points','billiards_points','go_fish_points','poker_dice_points','cribbage_points','mahjong_points'])if(!(db.prepare('PRAGMA table_info(economy_wallets)').all() as {name:string}[]).some(column=>column.name===field))db.exec('ALTER TABLE economy_wallets ADD COLUMN '+field+' INTEGER NOT NULL DEFAULT 0');
+
   if (!(db.prepare('PRAGMA table_info(economy_wallets)').all() as { name: string }[]).some(column => column.name === 'dice_points')) db.exec('ALTER TABLE economy_wallets ADD COLUMN dice_points INTEGER NOT NULL DEFAULT 0');
   if (!(db.prepare('PRAGMA table_info(puzzle_runs)').all() as { name: string }[]).some(column => column.name === 'rules_version')) db.exec('ALTER TABLE puzzle_runs ADD COLUMN rules_version INTEGER NOT NULL DEFAULT 1');
   db.exec('CREATE TABLE IF NOT EXISTS gems_extended_progress(user_id TEXT NOT NULL REFERENCES economy_wallets(user_id),level INTEGER NOT NULL,stars INTEGER NOT NULL DEFAULT 1,created_at INTEGER NOT NULL,PRIMARY KEY(user_id,level),CONSTRAINT gems_extended_range CHECK(level between 151 and 200 and stars between 1 and 3))');

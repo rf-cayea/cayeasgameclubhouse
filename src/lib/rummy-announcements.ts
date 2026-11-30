@@ -16,6 +16,6 @@ export function rummyAnnouncement(room: RoomView) {
   if (!action || !room.players[action.seat]) return null;
   const player = room.players[action.seat]!, undercut = action.kind === 'knock' && room.roundResult.winner !== null && room.roundResult.winner !== action.seat;
   return { key: `${room.code}:${room.round}:${action.kind}:${action.seat}`, kind: action.kind, seat: action.seat, name: player.name,
-    title: action.kind === 'knock' ? 'KNOCK!' : action.kind === 'gin' ? 'GIN!' : 'WENT OUT!',
-    detail: undercut ? `Undercut by ${room.players[room.roundResult.winner!]?.name ?? 'the opponent'}` : action.kind === 'knock' && action.deadwood !== undefined ? `${action.deadwood} deadwood points` : action.kind === 'gin' ? 'No deadwood. A perfect finish.' : 'Every card played.' };
+    title: action.kind === 'knock' ? 'KNOCK!' : action.kind === 'gin' ? 'GIN!' : action.kind === 'big-gin' ? 'BIG GIN!' : 'WENT OUT!',
+    detail: undercut ? `Undercut by ${room.players[room.roundResult.winner!]?.name ?? 'the opponent'}` : action.kind === 'knock' && action.deadwood !== undefined ? `${action.deadwood} deadwood points` : action.kind === 'gin' ? 'No deadwood. A perfect finish.' : action.kind === 'big-gin' ? 'All 11 cards melded.' : 'Every card played.' };
 }

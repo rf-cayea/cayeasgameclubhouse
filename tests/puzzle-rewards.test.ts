@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { nodeSocialBinding } from '../server/social-node';
@@ -9,7 +10,7 @@ import type { EconomyWallet } from '../src/lib/economy-protocol';
 import type { PuzzleGame, PuzzleRun } from '../src/lib/puzzle-rewards-protocol';
 
 const member = (id = '10000000-0000-4000-8000-000000000001'): Identity => ({ principal: `member:${id}`, jokers: false });
-const emptyWallet = (): EconomyWallet => ({ points: 0, f3_points: 0, gems_points: 0, rummy_points: 0, spades_points: 0,dice_points:0,domino_points:0, lifetime_points: 0, owned: [], equipped: {}, pending_perks: {} });
+const emptyWallet = (): EconomyWallet => ({backgammon_points:0,farkle_points:0,crown_court_points:0,crown_chance_points:0,crazy_eights_points:0,hearts_points:0,canasta_points:0,solitaire_points:0,mancala_points:0,billiards_points:0,go_fish_points:0,poker_dice_points:0, points: 0, f3_points: 0, gems_points: 0, rummy_points: 0, spades_points: 0,dice_points:0,carrom_points:0,domino_points:0, cribbage_points:0,mahjong_points:0,lifetime_points: 0, owned: [], equipped: {}, pending_perks: {} });
 const faithSolution = (level = 1) => generateLevelPlan(level).solution.map(id => ({ t: 'pick' as const, id }));
 function gemsSolution(attempt: number): GemsAction[] {
   let state = startGems(1, attempt); const actions: GemsAction[] = [];
@@ -54,6 +55,7 @@ const databases: DatabaseSync[] = [];
 afterEach(() => { databases.splice(0).forEach(db => db.close()); });
 function fixture() {
   const db = new DatabaseSync(':memory:'); databases.push(db);
+  db.exec(readFileSync(new URL('../drizzle/0025_hot_grim_reaper.sql',import.meta.url),'utf8'));
   db.exec("CREATE TABLE puzzle_runs(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,game TEXT NOT NULL,level INTEGER NOT NULL,attempt INTEGER NOT NULL,expires_at INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'open',proof TEXT,created_at INTEGER NOT NULL,rules_version INTEGER NOT NULL DEFAULT 1)");
   db.exec("CREATE TABLE gems_monastery(user_id TEXT PRIMARY KEY,completed_tasks INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL,workshop TEXT NOT NULL DEFAULT '{}'); CREATE TABLE economy_progress(user_id TEXT,game TEXT,level INTEGER,stars INTEGER,created_at INTEGER,PRIMARY KEY(user_id,game,level))");
   db.exec("CREATE TABLE gems_extended_progress(user_id TEXT,level INTEGER,stars INTEGER,created_at INTEGER,PRIMARY KEY(user_id,level))");

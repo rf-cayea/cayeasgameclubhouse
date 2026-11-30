@@ -6,7 +6,7 @@ export type RewardStatus = 'ineligible' | 'eligible' | 'pending' | 'credited';
 export interface RewardView { status: RewardStatus; amount: number; tier: RewardTier | null; message: string; source?: string }
 export interface RewardParticipant { user_id: string | null; bot: boolean; level: Level | null; score: number }
 export interface MatchReward {
-  version: 1; match_id: string; variant: Variant; mode: 'bot' | 'online'; winner_index: number;
+  version: 1; target?:number; match_id: string; variant: Variant; mode: 'bot' | 'online'; winner_index: number;
   participants: RewardParticipant[]; completed_at: string;
 }
 export interface RewardReceipt { match_id: string; user_id: string; amount: number; tier: RewardTier; source: string; already_credited: boolean }
@@ -34,7 +34,7 @@ export function completedReward(state: State | null, mode: GameMode, members: { 
   const participants = rewardParticipants(state, members);
   const winner = participants[state.winner];
   if (!winner || winner.bot || !winner.user_id || !rewardTier(mode, participants)) return null;
-  const target = state.variant === 'r500' ? 500 : 100;
+  const target = state.variant === 'r500' ? 500 : state.variant==='gin'&&state.target===50?50:100;
   if (state.target !== target || winner.score < target || participants.some((player, i) => i !== state.winner && player.score >= winner.score)) return null;
-  return { version: 1, match_id: matchId, variant: state.variant, mode, winner_index: state.winner, participants, completed_at: completedAt };
+  return { version: 1, ...(target===50?{target}:{}), match_id: matchId, variant: state.variant, mode, winner_index: state.winner, participants, completed_at: completedAt };
 }

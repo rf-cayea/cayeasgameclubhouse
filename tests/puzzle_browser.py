@@ -95,7 +95,7 @@ with fixture_server(), sync_playwright() as p:
     expect(page.get_by_test_id('gems-balance')).to_have_text('30')
     page.get_by_role('combobox', name='Conversion game').select_option('3-gems')
     page.get_by_role('spinbutton', name='Points to convert').fill('26')
-    page.get_by_role('button', name='Convert to Cash', exact=True).click()
+    page.get_by_role('button', name='Convert to CH Cash', exact=True).click()
     page.get_by_role('button', name='Confirm conversion', exact=True).click()
     expect(page.get_by_test_id('gems-balance')).to_have_text('4')
     expect(page.get_by_test_id('cash-balance')).to_have_text('28')

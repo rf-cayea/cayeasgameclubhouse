@@ -7,6 +7,7 @@ import type { Card } from '@/lib/rummy';
 import { cardLabel, reorderHand } from '@/lib/hand-order';
 import { CardArtwork } from './CardArtwork';
 
+export interface HandCardAction { label: (card: Card) => string; pressed: (card: Card) => boolean; onClick: (card: Card) => void; disabled?: boolean }
 interface RummyHandProps {
   cards: Card[];
   onReorder: (cards: Card[]) => void;
@@ -16,15 +17,16 @@ interface RummyHandProps {
   renderCard?: (card: Card) => ReactNode;
   compact?: boolean;
   fit?: boolean;
+  cardAction?: HandCardAction;
 }
 
 function CardFace({ card }: { card: Card }) { return <CardArtwork card={card} />; }
 
 const cardClasses = 'clubhouse-playing-card shrink-0';
 
-function SortableCard({ card, index, count, selected, disabled, select, choose, selectable, renderCard }: {
+function SortableCard({ card, index, count, selected, disabled, select, choose, selectable, renderCard, cardAction }: {
   card: Card; index: number; count: number; selected: boolean; disabled: boolean; select: (card: Card) => void; choose: (card: Card) => void; selectable: boolean;
-  renderCard?: (card: Card) => ReactNode;
+  renderCard?: (card: Card) => ReactNode; cardAction?: HandCardAction;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver } = useSortable({ id: card, disabled });
   const style: CSSProperties = { transform: CSS.Transform.toString(transform), transition, touchAction: 'manipulation' };
@@ -35,6 +37,7 @@ function SortableCard({ card, index, count, selected, disabled, select, choose, 
       style={style} onFocus={() => select(card)} onClick={() => choose(card)}>
       {renderCard ? renderCard(card) : <CardFace card={card} />}
     </button>
+    {cardAction && <button type="button" className="hand-card-action" aria-label={`${cardAction.pressed(card) ? 'Release' : 'Hold'} ${cardLabel(card)}`} aria-pressed={cardAction.pressed(card)} disabled={disabled || cardAction.disabled} onClick={() => cardAction.onClick(card)}>{cardAction.label(card)}</button>}
   </li>;
 }
 
@@ -44,7 +47,7 @@ export function RummyHand(props: RummyHandProps) {
   return table ? <ManagedHand {...props}/> : <CardDragTable cards={props.cards} selected={props.selectedCards} dragKey={props.cards.join('|')} fit={props.fit} renderCard={props.renderCard}><ManagedHand {...props}/></CardDragTable>;
 }
 
-function ManagedHand({ cards, onReorder, disabled = false, selectedCards, onToggleCard, renderCard, compact = false, fit = false }: RummyHandProps) {
+function ManagedHand({ cards, onReorder, disabled = false, selectedCards, onToggleCard, renderCard, compact = false, fit = false, cardAction }: RummyHandProps) {
   const instructionsId = useId();
   const [selected, setSelected] = useState<Card | null>(cards[0] ?? null);
   const [activeCard, setActiveCard] = useState<Card | null>(null);
@@ -115,7 +118,7 @@ function ManagedHand({ cards, onReorder, disabled = false, selectedCards, onTogg
       <div className="hand-card-rail mt-3 max-w-full overflow-x-auto" aria-describedby={instructionsId}>
         <SortableContext items={cards} strategy={horizontalListSortingStrategy}>
           <ol aria-label="Your hand" className="flex w-max min-w-full gap-2 py-1">
-            {cards.map((card, index) => <SortableCard key={card} card={card} index={index} count={cards.length} selected={selectedCards ? selectedCards.includes(card) : selectedCard === card} disabled={disabled} select={setSelected} selectable={Boolean(onToggleCard)} renderCard={renderCard} choose={card => { setSelected(card); onToggleCard?.(card); }} />)}
+            {cards.map((card, index) => <SortableCard key={card} card={card} index={index} count={cards.length} selected={selectedCards ? selectedCards.includes(card) : selectedCard === card} disabled={disabled} select={setSelected} selectable={Boolean(onToggleCard)} renderCard={renderCard} cardAction={cardAction} choose={card => { setSelected(card); onToggleCard?.(card); }} />)}
           </ol>
         </SortableContext>
       </div>

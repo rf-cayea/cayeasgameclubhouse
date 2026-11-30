@@ -1,3 +1,5 @@
+import {usePageSize} from './AppFlow';
+import '@/styles/farkle-dice-store.css';
 import { D6_COLLECTIONS } from '@/lib/d6-collections';
 import { NauticalBundleOffer } from './NauticalBundleOffer';
 import { NAUTICAL_FINISHES } from '@/lib/nautical-sets';
@@ -15,7 +17,7 @@ export function FarkleDiceCollection({ userId, wallet, onEquipped, ownedOnly = f
   const active = useRef(false), pending = useRef(false), actor = useRef(userId); actor.current = userId;
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const selected = equippedFarkleDice(wallet);
-  const pageSize=ownedOnly?2:6;
+  const responsiveSize=usePageSize(2,6),pageSize=ownedOnly?2:responsiveSize;
   const designs = [CLASSIC_FARKLE_DICE, ...FARKLE_DICE_SETS].filter(item => !ownedOnly || item.price === 0 || wallet?.owned.includes(item.id)).filter(item => filter === 'all' || (filter === 'nautical' ? item.id.includes('-nautical-') : filter === 'colors' ? item.price === 150 : filter === 'specials' ? !('collection' in item) && item.price === 250 && !item.id.includes('-nautical-') : 'collection' in item && item.collection===filter));
   const pages = Math.max(1, Math.ceil(designs.length / pageSize)), current = Math.max(0, Math.min(page, pages - 1));
   async function equip(itemId: string) {

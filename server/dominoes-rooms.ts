@@ -1,5 +1,6 @@
+import {RANKED_WIN_SQL,rankedWinRows} from './leaderboards';
+import {DAILY_COMPLETION_SQL,dailyCompletionRows} from './daily-completions';
 import { COMPUTER_STEP_MS,type ComputerStates } from '../src/lib/computer-turns';
-import { settlePresence, touchSeat, type PresenceSeat } from './room-presence';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import type { D1Binding, D1Statement } from './database';
 import type { Identity } from './rooms';
@@ -11,8 +12,8 @@ import { applyDominoMove, dominoBotMove, newDominoGame, parseDominoMove, dominoO
 import type { DominoCommand, DominoOptions, DominoRoomView } from '../src/lib/dominoes-protocol';
 import { dominoRewardTier, dominoWinner, type DominoMatchReward } from '../src/lib/dominoes-rewards';
 
-interface Member extends PresenceSeat { id: string; name: string; ready: boolean; seat: number }
-interface Room { cratePolicy?:number; presentation?:ComputerStates<DominoState>; code: string; matchId: string; owner: string; options: DominoOptions; members: Member[]; state: DominoState | null; revision: number; status: DominoRoomView['status']; createdAt: number; updatedAt: number }
+interface Member { id: string; principal: string; name: string; ready: boolean; seat: number }
+interface Room { dailyTracking?:boolean; cratePolicy?:number; presentation?:ComputerStates<DominoState>; code: string; matchId: string; owner: string; options: DominoOptions; members: Member[]; state: DominoState | null; revision: number; status: DominoRoomView['status']; createdAt: number; updatedAt: number }
 interface StoredRequest { payload: string; response: string }
 export interface DominoCommandResult { view: DominoRoomView; changed: boolean }
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -111,7 +112,7 @@ export class DominoRoomStore {
     if(!eligible)return none('Online reward games require every player to be signed in.');
     const tier=room.options.mode==='bot'?room.options.level:'humans',amount=CARD_WIN_POINTS[tier];
     if(room.status==='finished') {
-      const evidence=this.evidence(room);
+    const evidence=this.evidence(room);
       if(!evidence)return none(room.state?.winner===null?'The match is a tie. No win points are awarded.':'Only an eligible human winner earns Dominoes points.');
       if(evidence.players[evidence.winner!]!.user_id!==id)return none('Only the match winner earns Dominoes points.');
       const source=`dominoes:win:${room.matchId}`,paid=await this.first<{amount:number}>('SELECT amount FROM economy_ledger WHERE user_id=? AND source=?',id,source);
@@ -136,9 +137,7 @@ export class DominoRoomStore {
     return result;
   }
   async get(code:string,principal:string,owned?:readonly string[]) {
-    const room=await this.load(code);this.member(room,principal);
-    if(settlePresence(room,principal,this.now()))await this.stmt("UPDATE domino_rooms SET data=? WHERE code=? AND json_extract(data,'$.revision')=?",JSON.stringify(room),code,room.revision).run();
-    return this.view(room,principal);
+    const room=await this.load(code);this.member(room,principal);return this.view(room,principal);
   }
   private prior(principal:string,requestId:string) {return this.first<StoredRequest>('SELECT payload,response FROM domino_requests WHERE principal=? AND request_id=?',principal,requestId);}
   private async repeated(identity:Identity,command:DominoCommand,payload:string,prior:StoredRequest):Promise<DominoCommandResult> {
@@ -155,18 +154,17 @@ export class DominoRoomStore {
       const active=await this.first<{n:number}>("SELECT count(*) AS n FROM domino_rooms WHERE json_extract(data,'$.updatedAt')>?",this.now()-86400000);
       if(Number(active?.n??0)>=5000)throw new RummyError('Dominoes is busy. Please try again later.',503);
       let code:string;do {code=randomBytes(4).toString('hex').toUpperCase();}while(await this.first('SELECT code FROM domino_rooms WHERE code=?',code));
-      oldRevision=0;room={code,cratePolicy:2,matchId:randomUUID(),owner:identity.principal,options:command.options,members:[{id:randomUUID(),principal:identity.principal,name:command.name,seat:0,ready:true,seenAt:this.now()}],state:null,revision:1,status:'waiting',createdAt:this.now(),updatedAt:this.now()};
+      oldRevision=0;room={code,dailyTracking:true,cratePolicy:2,matchId:randomUUID(),owner:identity.principal,options:command.options,members:[{id:randomUUID(),principal:identity.principal,name:command.name,seat:0,ready:true}],state:null,revision:1,status:'waiting',createdAt:this.now(),updatedAt:this.now()};
       if(command.options.mode==='bot')this.start(room);
     } else {
       room=await this.load(command.code);oldRevision=room.revision;
-      touchSeat(room.members,identity.principal,this.now());
       if(command.operation==='join') {
         const present=room.members.find(member=>member.principal===identity.principal);
         if(!present) {
           if(room.options.mode!=='online'||room.status!=='waiting')throw new RummyError('This table is no longer accepting players.',409,'table_closed');
           if(room.members.length>=2)throw new RummyError('This table is full.',409,'table_full');
           const seat=Array.from({length:2},(_,seat)=>seat).find(seat=>!room.members.some(member=>member.seat===seat))!;
-          room.members.push({id:randomUUID(),principal:identity.principal,name:command.name,seat,ready:false,seenAt:this.now()});
+          room.members.push({id:randomUUID(),principal:identity.principal,name:command.name,seat,ready:false});
         }
       } else {
         const me=this.member(room,identity.principal);
@@ -183,6 +181,7 @@ export class DominoRoomStore {
         } else if(command.operation==='move') {
           if(room.status!=='playing'||!room.state)throw new RummyError('This match is not in progress.',409,'table_closed');
           if(command.revision!==room.revision)throw new RummyError('The table changed. Refresh before playing.',409,'stale');
+          if(command.move.t==='next'&&room.owner!==identity.principal)throw new RummyError('Only the host starts the next hand.',403,'not_host');
           const next=applyDominoMove(room.state,me.seat,command.move,rand);
           if(!next)throw new RummyError('That action is not legal on this turn.',409,'illegal_move');
           room.state=this.advance(room,next);if(room.state.phase==='finished')room.status='finished';
@@ -203,7 +202,9 @@ export class DominoRoomStore {
     const statements:D1Statement[]=[this.stmt("INSERT INTO command_guards(valid) SELECT CASE WHEN COALESCE((SELECT json_extract(data,'$.revision') FROM domino_rooms WHERE code=?),0)=? THEN 1 ELSE 0 END",room.code,oldRevision),
       this.stmt('INSERT INTO domino_rooms(code,data) VALUES(?,?) ON CONFLICT(code) DO UPDATE SET data=excluded.data',room.code,JSON.stringify(room)),
       this.stmt('INSERT INTO domino_requests(principal,request_id,payload,response,created_at) VALUES(?,?,?,?,?)',identity.principal,command.requestId,payload,JSON.stringify(result),this.now())];
+    for(const row of dailyCompletionRows('dominoes',room.matchId,room.options.mode,Boolean(room.dailyTracking&&room.status==='finished'),room.members,this.now()))statements.push(this.stmt(DAILY_COMPLETION_SQL,...row));
     const evidence=this.evidence(room);
+    if(room.dailyTracking&&evidence&&evidence.winner!==null)for(const row of rankedWinRows('dominoes',room.matchId,room.options.mode,[evidence.players[evidence.winner]!.user_id],this.now()))statements.push(this.stmt(RANKED_WIN_SQL,...row));
     if(evidence)statements.push(this.stmt('INSERT OR IGNORE INTO domino_rewards(match_id,room_code,payload,created_at) VALUES(?,?,?,?)',room.matchId,room.code,JSON.stringify(evidence),this.now()));
     statements.push(this.stmt('DELETE FROM command_guards'));
     try {await this.binding.batch(statements);}catch(error) {

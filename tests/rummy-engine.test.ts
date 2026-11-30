@@ -171,6 +171,44 @@ describe('Gin Rummy', () => {
     expect(result.roundResult?.note).toContain('went Gin');
     expect(result.roundResult?.announcement).toEqual({kind:'gin',seat:0,deadwood:0});
   });
+  it('scores Big Gin only with eleven melded cards and keeps the discard pile intact', () => {
+    const hand = ['AH', '2H', '3H', '4H', '7C', '7D', '7H', '7S', '9S', 'TS', 'JS'];
+    const start = state('gin', hand);
+    start.hands[1] = ['5H', '6H', 'KC'];
+    start.target = 50;
+    const declaration = { t: 'big-gin' } as const;
+    expect(applyMove({ ...start, phase: 'draw' }, 0, declaration)).toBeNull();
+    expect(applyMove(start, 1, declaration)).toBeNull();
+    expect(applyMove(state('classic', hand), 0, declaration)).toBeNull();
+    expect(applyMove(state('gin', hand.slice(1)), 0, declaration)).toBeNull();
+    expect(applyMove(state('gin', [...hand.slice(1), 'QC']), 0, declaration)).toBeNull();
+    const result = move(start, declaration);
+    expect(result.hands[0]).toEqual(hand);
+    expect(result.discard).toEqual(start.discard);
+    expect(result.roundResult?.points).toEqual([52, 0]);
+    expect(result.roundResult?.announcement).toEqual({kind:'big-gin',seat:0,deadwood:0});
+    expect(result.phase).toBe('gameOver');
+  });
+  it.each(['stock', 'discard'] as const)('lets players call Gin or Big Gin after drawing from %s', from => {
+    const ten = ['AH', '2H', '3H', '4H', '7C', '7D', '7S', '9S', 'TS', 'JS'];
+    const draw = (hand: Card[], card: Card) => move({
+      ...state('gin', hand),
+      phase: 'draw',
+      deck: ['2D', '8S', 'JC', from === 'stock' ? card : 'QD'],
+      discard: [from === 'discard' ? card : 'AC'],
+    }, { t: 'draw', from });
+    const ginHand = draw([...ten.filter(card => card !== '4H'), 'KC'], '4H');
+    const gin = move(ginHand, { t: 'discard', card: 'KC', knock: true });
+    expect(gin.roundResult?.announcement?.kind).toBe('gin');
+    expect(gin.hands[0]).toHaveLength(10);
+    expect(gin.discard.at(-1)).toBe('KC');
+
+    const bigHand = draw(ten, '7H');
+    const big = move(bigHand, { t: 'big-gin' });
+    expect(big.roundResult?.announcement?.kind).toBe('big-gin');
+    expect(big.hands[0]).toHaveLength(11);
+    expect(big.discard).toEqual(bigHand.discard);
+  });
   it('accounts for chained opponent layoffs and scores undercuts, including ties', () => {
     expect(ginDefence(['6S', '7S', 'KH'], [['3S', '4S', '5S']])).toBe(10);
     const s = state('gin', ['3S', '4S', '5S', '2H', 'AC']);

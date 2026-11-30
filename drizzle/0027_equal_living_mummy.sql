@@ -1,0 +1,1 @@
+ALTER TABLE `collectible_trades` ADD `kind` text DEFAULT 'offer' NOT NULL;

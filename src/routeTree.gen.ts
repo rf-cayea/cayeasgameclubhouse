@@ -14,25 +14,45 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClubhouseRouteImport } from './routes/clubhouse'
 import { Route as CollectiblesRouteImport } from './routes/collectibles'
+import { Route as DownloadsRouteImport } from './routes/downloads'
 import { Route as FriendsRouteImport } from './routes/friends'
+import { Route as LeaderboardsRouteImport } from './routes/leaderboards'
 import { Route as MatchmakingRouteImport } from './routes/matchmaking'
 import { Route as ModerationRouteImport } from './routes/moderation'
+import { Route as MyGamesRouteImport } from './routes/my-games'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as RewardsRouteImport } from './routes/rewards'
+import { Route as RulebooksRouteImport } from './routes/rulebooks'
 import { Route as StoreRouteImport } from './routes/store'
+import { Route as SupportRouteImport } from './routes/support'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as UpdatesRouteImport } from './routes/updates'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
+import { Route as AuthFacebookRouteImport } from './routes/auth_.facebook'
 import { Route as AuthResetRouteImport } from './routes/auth_.reset'
 import { Route as Games3GemsRouteImport } from './routes/games.3-gems'
 import { Route as GamesBackgammonRouteImport } from './routes/games.backgammon'
+import { Route as GamesBilliardsRouteImport } from './routes/games.billiards'
+import { Route as GamesCanastaRouteImport } from './routes/games.canasta'
 import { Route as GamesCarromRouteImport } from './routes/games.carrom'
+import { Route as GamesCrazyEightsRouteImport } from './routes/games.crazy-eights'
+import { Route as GamesCribbageRouteImport } from './routes/games.cribbage'
 import { Route as GamesCrownChanceRouteImport } from './routes/games.crown-chance'
 import { Route as GamesCrownCourtRouteImport } from './routes/games.crown-court'
 import { Route as GamesDominoesRouteImport } from './routes/games.dominoes'
 import { Route as GamesFaith3RouteImport } from './routes/games.faith-3'
 import { Route as GamesFarkleRouteImport } from './routes/games.farkle'
 import { Route as GamesFiveDiceRouteImport } from './routes/games.five-dice'
+import { Route as GamesGoFishRouteImport } from './routes/games.go-fish'
+import { Route as GamesHeartsRouteImport } from './routes/games.hearts'
+import { Route as GamesMahjongRouteImport } from './routes/games.mahjong'
+import { Route as GamesMancalaRouteImport } from './routes/games.mancala'
+import { Route as GamesPokerRouteImport } from './routes/games.poker'
 import { Route as GamesQuintseeRouteImport } from './routes/games.quintsee'
 import { Route as GamesRummyRouteImport } from './routes/games.rummy'
+import { Route as GamesSolitaireRouteImport } from './routes/games.solitaire'
 import { Route as GamesSpadesRouteImport } from './routes/games.spades'
 import { Route as PlayersPlayerIdRouteImport } from './routes/players.$playerId'
 
@@ -61,9 +81,19 @@ const CollectiblesRoute = CollectiblesRouteImport.update({
   path: '/collectibles',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DownloadsRoute = DownloadsRouteImport.update({
+  id: '/downloads',
+  path: '/downloads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FriendsRoute = FriendsRouteImport.update({
   id: '/friends',
   path: '/friends',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeaderboardsRoute = LeaderboardsRouteImport.update({
+  id: '/leaderboards',
+  path: '/leaderboards',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MatchmakingRoute = MatchmakingRouteImport.update({
@@ -76,9 +106,24 @@ const ModerationRoute = ModerationRouteImport.update({
   path: '/moderation',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MyGamesRoute = MyGamesRouteImport.update({
+  id: '/my-games',
+  path: '/my-games',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsRoute = ProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RewardsRoute = RewardsRouteImport.update({
@@ -86,14 +131,39 @@ const RewardsRoute = RewardsRouteImport.update({
   path: '/rewards',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RulebooksRoute = RulebooksRouteImport.update({
+  id: '/rulebooks',
+  path: '/rulebooks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StoreRoute = StoreRouteImport.update({
   id: '/store',
   path: '/store',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UpdatesRoute = UpdatesRouteImport.update({
+  id: '/updates',
+  path: '/updates',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthConfirmRoute = AuthConfirmRouteImport.update({
   id: '/auth_/confirm',
   path: '/auth/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthFacebookRoute = AuthFacebookRouteImport.update({
+  id: '/auth_/facebook',
+  path: '/auth/facebook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthResetRoute = AuthResetRouteImport.update({
@@ -111,9 +181,29 @@ const GamesBackgammonRoute = GamesBackgammonRouteImport.update({
   path: '/games/backgammon',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamesBilliardsRoute = GamesBilliardsRouteImport.update({
+  id: '/games/billiards',
+  path: '/games/billiards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesCanastaRoute = GamesCanastaRouteImport.update({
+  id: '/games/canasta',
+  path: '/games/canasta',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamesCarromRoute = GamesCarromRouteImport.update({
   id: '/games/carrom',
   path: '/games/carrom',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesCrazyEightsRoute = GamesCrazyEightsRouteImport.update({
+  id: '/games/crazy-eights',
+  path: '/games/crazy-eights',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesCribbageRoute = GamesCribbageRouteImport.update({
+  id: '/games/cribbage',
+  path: '/games/cribbage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GamesCrownChanceRoute = GamesCrownChanceRouteImport.update({
@@ -146,6 +236,31 @@ const GamesFiveDiceRoute = GamesFiveDiceRouteImport.update({
   path: '/games/five-dice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamesGoFishRoute = GamesGoFishRouteImport.update({
+  id: '/games/go-fish',
+  path: '/games/go-fish',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesHeartsRoute = GamesHeartsRouteImport.update({
+  id: '/games/hearts',
+  path: '/games/hearts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesMahjongRoute = GamesMahjongRouteImport.update({
+  id: '/games/mahjong',
+  path: '/games/mahjong',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesMancalaRoute = GamesMancalaRouteImport.update({
+  id: '/games/mancala',
+  path: '/games/mancala',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesPokerRoute = GamesPokerRouteImport.update({
+  id: '/games/poker',
+  path: '/games/poker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamesQuintseeRoute = GamesQuintseeRouteImport.update({
   id: '/games/quintsee',
   path: '/games/quintsee',
@@ -154,6 +269,11 @@ const GamesQuintseeRoute = GamesQuintseeRouteImport.update({
 const GamesRummyRoute = GamesRummyRouteImport.update({
   id: '/games/rummy',
   path: '/games/rummy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesSolitaireRoute = GamesSolitaireRouteImport.update({
+  id: '/games/solitaire',
+  path: '/games/solitaire',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GamesSpadesRoute = GamesSpadesRouteImport.update({
@@ -173,25 +293,45 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/clubhouse': typeof ClubhouseRoute
   '/collectibles': typeof CollectiblesRoute
+  '/downloads': typeof DownloadsRoute
   '/friends': typeof FriendsRoute
+  '/leaderboards': typeof LeaderboardsRoute
   '/matchmaking': typeof MatchmakingRoute
   '/moderation': typeof ModerationRoute
+  '/my-games': typeof MyGamesRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/projects': typeof ProjectsRoute
   '/rewards': typeof RewardsRoute
+  '/rulebooks': typeof RulebooksRoute
   '/store': typeof StoreRoute
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
+  '/updates': typeof UpdatesRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/auth/facebook': typeof AuthFacebookRoute
   '/auth/reset': typeof AuthResetRoute
   '/games/3-gems': typeof Games3GemsRoute
   '/games/backgammon': typeof GamesBackgammonRoute
+  '/games/billiards': typeof GamesBilliardsRoute
+  '/games/canasta': typeof GamesCanastaRoute
   '/games/carrom': typeof GamesCarromRoute
+  '/games/crazy-eights': typeof GamesCrazyEightsRoute
+  '/games/cribbage': typeof GamesCribbageRoute
   '/games/crown-chance': typeof GamesCrownChanceRoute
   '/games/crown-court': typeof GamesCrownCourtRoute
   '/games/dominoes': typeof GamesDominoesRoute
   '/games/faith-3': typeof GamesFaith3Route
   '/games/farkle': typeof GamesFarkleRoute
   '/games/five-dice': typeof GamesFiveDiceRoute
+  '/games/go-fish': typeof GamesGoFishRoute
+  '/games/hearts': typeof GamesHeartsRoute
+  '/games/mahjong': typeof GamesMahjongRoute
+  '/games/mancala': typeof GamesMancalaRoute
+  '/games/poker': typeof GamesPokerRoute
   '/games/quintsee': typeof GamesQuintseeRoute
   '/games/rummy': typeof GamesRummyRoute
+  '/games/solitaire': typeof GamesSolitaireRoute
   '/games/spades': typeof GamesSpadesRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
 }
@@ -201,25 +341,45 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/clubhouse': typeof ClubhouseRoute
   '/collectibles': typeof CollectiblesRoute
+  '/downloads': typeof DownloadsRoute
   '/friends': typeof FriendsRoute
+  '/leaderboards': typeof LeaderboardsRoute
   '/matchmaking': typeof MatchmakingRoute
   '/moderation': typeof ModerationRoute
+  '/my-games': typeof MyGamesRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/projects': typeof ProjectsRoute
   '/rewards': typeof RewardsRoute
+  '/rulebooks': typeof RulebooksRoute
   '/store': typeof StoreRoute
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
+  '/updates': typeof UpdatesRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/auth/facebook': typeof AuthFacebookRoute
   '/auth/reset': typeof AuthResetRoute
   '/games/3-gems': typeof Games3GemsRoute
   '/games/backgammon': typeof GamesBackgammonRoute
+  '/games/billiards': typeof GamesBilliardsRoute
+  '/games/canasta': typeof GamesCanastaRoute
   '/games/carrom': typeof GamesCarromRoute
+  '/games/crazy-eights': typeof GamesCrazyEightsRoute
+  '/games/cribbage': typeof GamesCribbageRoute
   '/games/crown-chance': typeof GamesCrownChanceRoute
   '/games/crown-court': typeof GamesCrownCourtRoute
   '/games/dominoes': typeof GamesDominoesRoute
   '/games/faith-3': typeof GamesFaith3Route
   '/games/farkle': typeof GamesFarkleRoute
   '/games/five-dice': typeof GamesFiveDiceRoute
+  '/games/go-fish': typeof GamesGoFishRoute
+  '/games/hearts': typeof GamesHeartsRoute
+  '/games/mahjong': typeof GamesMahjongRoute
+  '/games/mancala': typeof GamesMancalaRoute
+  '/games/poker': typeof GamesPokerRoute
   '/games/quintsee': typeof GamesQuintseeRoute
   '/games/rummy': typeof GamesRummyRoute
+  '/games/solitaire': typeof GamesSolitaireRoute
   '/games/spades': typeof GamesSpadesRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
 }
@@ -230,25 +390,45 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/clubhouse': typeof ClubhouseRoute
   '/collectibles': typeof CollectiblesRoute
+  '/downloads': typeof DownloadsRoute
   '/friends': typeof FriendsRoute
+  '/leaderboards': typeof LeaderboardsRoute
   '/matchmaking': typeof MatchmakingRoute
   '/moderation': typeof ModerationRoute
+  '/my-games': typeof MyGamesRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/projects': typeof ProjectsRoute
   '/rewards': typeof RewardsRoute
+  '/rulebooks': typeof RulebooksRoute
   '/store': typeof StoreRoute
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
+  '/updates': typeof UpdatesRoute
   '/auth_/confirm': typeof AuthConfirmRoute
+  '/auth_/facebook': typeof AuthFacebookRoute
   '/auth_/reset': typeof AuthResetRoute
   '/games/3-gems': typeof Games3GemsRoute
   '/games/backgammon': typeof GamesBackgammonRoute
+  '/games/billiards': typeof GamesBilliardsRoute
+  '/games/canasta': typeof GamesCanastaRoute
   '/games/carrom': typeof GamesCarromRoute
+  '/games/crazy-eights': typeof GamesCrazyEightsRoute
+  '/games/cribbage': typeof GamesCribbageRoute
   '/games/crown-chance': typeof GamesCrownChanceRoute
   '/games/crown-court': typeof GamesCrownCourtRoute
   '/games/dominoes': typeof GamesDominoesRoute
   '/games/faith-3': typeof GamesFaith3Route
   '/games/farkle': typeof GamesFarkleRoute
   '/games/five-dice': typeof GamesFiveDiceRoute
+  '/games/go-fish': typeof GamesGoFishRoute
+  '/games/hearts': typeof GamesHeartsRoute
+  '/games/mahjong': typeof GamesMahjongRoute
+  '/games/mancala': typeof GamesMancalaRoute
+  '/games/poker': typeof GamesPokerRoute
   '/games/quintsee': typeof GamesQuintseeRoute
   '/games/rummy': typeof GamesRummyRoute
+  '/games/solitaire': typeof GamesSolitaireRoute
   '/games/spades': typeof GamesSpadesRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
 }
@@ -260,25 +440,45 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clubhouse'
     | '/collectibles'
+    | '/downloads'
     | '/friends'
+    | '/leaderboards'
     | '/matchmaking'
     | '/moderation'
+    | '/my-games'
+    | '/privacy'
     | '/profile'
+    | '/projects'
     | '/rewards'
+    | '/rulebooks'
     | '/store'
+    | '/support'
+    | '/terms'
+    | '/updates'
     | '/auth/confirm'
+    | '/auth/facebook'
     | '/auth/reset'
     | '/games/3-gems'
     | '/games/backgammon'
+    | '/games/billiards'
+    | '/games/canasta'
     | '/games/carrom'
+    | '/games/crazy-eights'
+    | '/games/cribbage'
     | '/games/crown-chance'
     | '/games/crown-court'
     | '/games/dominoes'
     | '/games/faith-3'
     | '/games/farkle'
     | '/games/five-dice'
+    | '/games/go-fish'
+    | '/games/hearts'
+    | '/games/mahjong'
+    | '/games/mancala'
+    | '/games/poker'
     | '/games/quintsee'
     | '/games/rummy'
+    | '/games/solitaire'
     | '/games/spades'
     | '/players/$playerId'
   fileRoutesByTo: FileRoutesByTo
@@ -288,25 +488,45 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clubhouse'
     | '/collectibles'
+    | '/downloads'
     | '/friends'
+    | '/leaderboards'
     | '/matchmaking'
     | '/moderation'
+    | '/my-games'
+    | '/privacy'
     | '/profile'
+    | '/projects'
     | '/rewards'
+    | '/rulebooks'
     | '/store'
+    | '/support'
+    | '/terms'
+    | '/updates'
     | '/auth/confirm'
+    | '/auth/facebook'
     | '/auth/reset'
     | '/games/3-gems'
     | '/games/backgammon'
+    | '/games/billiards'
+    | '/games/canasta'
     | '/games/carrom'
+    | '/games/crazy-eights'
+    | '/games/cribbage'
     | '/games/crown-chance'
     | '/games/crown-court'
     | '/games/dominoes'
     | '/games/faith-3'
     | '/games/farkle'
     | '/games/five-dice'
+    | '/games/go-fish'
+    | '/games/hearts'
+    | '/games/mahjong'
+    | '/games/mancala'
+    | '/games/poker'
     | '/games/quintsee'
     | '/games/rummy'
+    | '/games/solitaire'
     | '/games/spades'
     | '/players/$playerId'
   id:
@@ -316,25 +536,45 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clubhouse'
     | '/collectibles'
+    | '/downloads'
     | '/friends'
+    | '/leaderboards'
     | '/matchmaking'
     | '/moderation'
+    | '/my-games'
+    | '/privacy'
     | '/profile'
+    | '/projects'
     | '/rewards'
+    | '/rulebooks'
     | '/store'
+    | '/support'
+    | '/terms'
+    | '/updates'
     | '/auth_/confirm'
+    | '/auth_/facebook'
     | '/auth_/reset'
     | '/games/3-gems'
     | '/games/backgammon'
+    | '/games/billiards'
+    | '/games/canasta'
     | '/games/carrom'
+    | '/games/crazy-eights'
+    | '/games/cribbage'
     | '/games/crown-chance'
     | '/games/crown-court'
     | '/games/dominoes'
     | '/games/faith-3'
     | '/games/farkle'
     | '/games/five-dice'
+    | '/games/go-fish'
+    | '/games/hearts'
+    | '/games/mahjong'
+    | '/games/mancala'
+    | '/games/poker'
     | '/games/quintsee'
     | '/games/rummy'
+    | '/games/solitaire'
     | '/games/spades'
     | '/players/$playerId'
   fileRoutesById: FileRoutesById
@@ -345,25 +585,45 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ClubhouseRoute: typeof ClubhouseRoute
   CollectiblesRoute: typeof CollectiblesRoute
+  DownloadsRoute: typeof DownloadsRoute
   FriendsRoute: typeof FriendsRoute
+  LeaderboardsRoute: typeof LeaderboardsRoute
   MatchmakingRoute: typeof MatchmakingRoute
   ModerationRoute: typeof ModerationRoute
+  MyGamesRoute: typeof MyGamesRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
+  ProjectsRoute: typeof ProjectsRoute
   RewardsRoute: typeof RewardsRoute
+  RulebooksRoute: typeof RulebooksRoute
   StoreRoute: typeof StoreRoute
+  SupportRoute: typeof SupportRoute
+  TermsRoute: typeof TermsRoute
+  UpdatesRoute: typeof UpdatesRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
+  AuthFacebookRoute: typeof AuthFacebookRoute
   AuthResetRoute: typeof AuthResetRoute
   Games3GemsRoute: typeof Games3GemsRoute
   GamesBackgammonRoute: typeof GamesBackgammonRoute
+  GamesBilliardsRoute: typeof GamesBilliardsRoute
+  GamesCanastaRoute: typeof GamesCanastaRoute
   GamesCarromRoute: typeof GamesCarromRoute
+  GamesCrazyEightsRoute: typeof GamesCrazyEightsRoute
+  GamesCribbageRoute: typeof GamesCribbageRoute
   GamesCrownChanceRoute: typeof GamesCrownChanceRoute
   GamesCrownCourtRoute: typeof GamesCrownCourtRoute
   GamesDominoesRoute: typeof GamesDominoesRoute
   GamesFaith3Route: typeof GamesFaith3Route
   GamesFarkleRoute: typeof GamesFarkleRoute
   GamesFiveDiceRoute: typeof GamesFiveDiceRoute
+  GamesGoFishRoute: typeof GamesGoFishRoute
+  GamesHeartsRoute: typeof GamesHeartsRoute
+  GamesMahjongRoute: typeof GamesMahjongRoute
+  GamesMancalaRoute: typeof GamesMancalaRoute
+  GamesPokerRoute: typeof GamesPokerRoute
   GamesQuintseeRoute: typeof GamesQuintseeRoute
   GamesRummyRoute: typeof GamesRummyRoute
+  GamesSolitaireRoute: typeof GamesSolitaireRoute
   GamesSpadesRoute: typeof GamesSpadesRoute
   PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
 }
@@ -405,11 +665,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CollectiblesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/downloads': {
+      id: '/downloads'
+      path: '/downloads'
+      fullPath: '/downloads'
+      preLoaderRoute: typeof DownloadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/friends': {
       id: '/friends'
       path: '/friends'
       fullPath: '/friends'
       preLoaderRoute: typeof FriendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/leaderboards': {
+      id: '/leaderboards'
+      path: '/leaderboards'
+      fullPath: '/leaderboards'
+      preLoaderRoute: typeof LeaderboardsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/matchmaking': {
@@ -426,11 +700,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModerationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/my-games': {
+      id: '/my-games'
+      path: '/my-games'
+      fullPath: '/my-games'
+      preLoaderRoute: typeof MyGamesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects': {
+      id: '/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rewards': {
@@ -440,6 +735,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RewardsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rulebooks': {
+      id: '/rulebooks'
+      path: '/rulebooks'
+      fullPath: '/rulebooks'
+      preLoaderRoute: typeof RulebooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/store': {
       id: '/store'
       path: '/store'
@@ -447,11 +749,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/updates': {
+      id: '/updates'
+      path: '/updates'
+      fullPath: '/updates'
+      preLoaderRoute: typeof UpdatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth_/confirm': {
       id: '/auth_/confirm'
       path: '/auth/confirm'
       fullPath: '/auth/confirm'
       preLoaderRoute: typeof AuthConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth_/facebook': {
+      id: '/auth_/facebook'
+      path: '/auth/facebook'
+      fullPath: '/auth/facebook'
+      preLoaderRoute: typeof AuthFacebookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth_/reset': {
@@ -475,11 +805,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GamesBackgammonRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/games/billiards': {
+      id: '/games/billiards'
+      path: '/games/billiards'
+      fullPath: '/games/billiards'
+      preLoaderRoute: typeof GamesBilliardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games/canasta': {
+      id: '/games/canasta'
+      path: '/games/canasta'
+      fullPath: '/games/canasta'
+      preLoaderRoute: typeof GamesCanastaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/games/carrom': {
       id: '/games/carrom'
       path: '/games/carrom'
       fullPath: '/games/carrom'
       preLoaderRoute: typeof GamesCarromRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games/crazy-eights': {
+      id: '/games/crazy-eights'
+      path: '/games/crazy-eights'
+      fullPath: '/games/crazy-eights'
+      preLoaderRoute: typeof GamesCrazyEightsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games/cribbage': {
+      id: '/games/cribbage'
+      path: '/games/cribbage'
+      fullPath: '/games/cribbage'
+      preLoaderRoute: typeof GamesCribbageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/games/crown-chance': {
@@ -524,6 +882,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GamesFiveDiceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/games/go-fish': {
+      id: '/games/go-fish'
+      path: '/games/go-fish'
+      fullPath: '/games/go-fish'
+      preLoaderRoute: typeof GamesGoFishRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games/hearts': {
+      id: '/games/hearts'
+      path: '/games/hearts'
+      fullPath: '/games/hearts'
+      preLoaderRoute: typeof GamesHeartsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games/mahjong': {
+      id: '/games/mahjong'
+      path: '/games/mahjong'
+      fullPath: '/games/mahjong'
+      preLoaderRoute: typeof GamesMahjongRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games/mancala': {
+      id: '/games/mancala'
+      path: '/games/mancala'
+      fullPath: '/games/mancala'
+      preLoaderRoute: typeof GamesMancalaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games/poker': {
+      id: '/games/poker'
+      path: '/games/poker'
+      fullPath: '/games/poker'
+      preLoaderRoute: typeof GamesPokerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/games/quintsee': {
       id: '/games/quintsee'
       path: '/games/quintsee'
@@ -536,6 +929,13 @@ declare module '@tanstack/react-router' {
       path: '/games/rummy'
       fullPath: '/games/rummy'
       preLoaderRoute: typeof GamesRummyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games/solitaire': {
+      id: '/games/solitaire'
+      path: '/games/solitaire'
+      fullPath: '/games/solitaire'
+      preLoaderRoute: typeof GamesSolitaireRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/games/spades': {
@@ -561,25 +961,45 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ClubhouseRoute: ClubhouseRoute,
   CollectiblesRoute: CollectiblesRoute,
+  DownloadsRoute: DownloadsRoute,
   FriendsRoute: FriendsRoute,
+  LeaderboardsRoute: LeaderboardsRoute,
   MatchmakingRoute: MatchmakingRoute,
   ModerationRoute: ModerationRoute,
+  MyGamesRoute: MyGamesRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
+  ProjectsRoute: ProjectsRoute,
   RewardsRoute: RewardsRoute,
+  RulebooksRoute: RulebooksRoute,
   StoreRoute: StoreRoute,
+  SupportRoute: SupportRoute,
+  TermsRoute: TermsRoute,
+  UpdatesRoute: UpdatesRoute,
   AuthConfirmRoute: AuthConfirmRoute,
+  AuthFacebookRoute: AuthFacebookRoute,
   AuthResetRoute: AuthResetRoute,
   Games3GemsRoute: Games3GemsRoute,
   GamesBackgammonRoute: GamesBackgammonRoute,
+  GamesBilliardsRoute: GamesBilliardsRoute,
+  GamesCanastaRoute: GamesCanastaRoute,
   GamesCarromRoute: GamesCarromRoute,
+  GamesCrazyEightsRoute: GamesCrazyEightsRoute,
+  GamesCribbageRoute: GamesCribbageRoute,
   GamesCrownChanceRoute: GamesCrownChanceRoute,
   GamesCrownCourtRoute: GamesCrownCourtRoute,
   GamesDominoesRoute: GamesDominoesRoute,
   GamesFaith3Route: GamesFaith3Route,
   GamesFarkleRoute: GamesFarkleRoute,
   GamesFiveDiceRoute: GamesFiveDiceRoute,
+  GamesGoFishRoute: GamesGoFishRoute,
+  GamesHeartsRoute: GamesHeartsRoute,
+  GamesMahjongRoute: GamesMahjongRoute,
+  GamesMancalaRoute: GamesMancalaRoute,
+  GamesPokerRoute: GamesPokerRoute,
   GamesQuintseeRoute: GamesQuintseeRoute,
   GamesRummyRoute: GamesRummyRoute,
+  GamesSolitaireRoute: GamesSolitaireRoute,
   GamesSpadesRoute: GamesSpadesRoute,
   PlayersPlayerIdRoute: PlayersPlayerIdRoute,
 }

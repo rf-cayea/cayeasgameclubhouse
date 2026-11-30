@@ -1,0 +1,12 @@
+ALTER TABLE economy_wallets ADD COLUMN backgammon_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN farkle_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN crown_court_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN crown_chance_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN crazy_eights_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN hearts_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN canasta_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN solitaire_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN mancala_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN billiards_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN go_fish_points INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE economy_wallets ADD COLUMN poker_dice_points INTEGER NOT NULL DEFAULT 0;

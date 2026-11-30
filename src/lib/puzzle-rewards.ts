@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { memberSession } from './member-session';
 import { notifyWallet } from './clubhouse';
 import type { PuzzleAction, PuzzleGame, PuzzleReceipt, PuzzleRun } from './puzzle-rewards-protocol';
 import { mergeMonastery, type MonasteryProgress, type MonasteryReceipt } from './monastery';
 
 async function puzzleRequest<T>(userId: string, body: unknown): Promise<T> {
-  if (!supabase) throw new Error('Sign in to earn saved puzzle points.');
-  const { data, error } = await supabase.auth.getSession();
+  const { data, error } = await memberSession();
   if (error) throw error;
   if (data.session?.user.id !== userId) throw new Error('Your account changed. Start a new reward run.');
-  const result = await fetch('/api/puzzles', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+  const result = await fetch('/api/puzzles', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...(data.session.access_token ? { Authorization: `Bearer ${data.session.access_token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
   const value = await result.json();
   if (!result.ok) throw new Error(value.error || 'Puzzle rewards could not sync. Try again.');
   return value as T;
