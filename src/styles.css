@@ -97,3 +97,14 @@
   .spades-trick-slot { grid-row: auto; grid-column: auto; min-width: 0; }
   .spades-trick-slot > p { max-width: 100%; width: 100%; text-align: center; }
 }
+
+/* Deter native image-saving callouts without disabling game gestures. */
+img, picture, svg image {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+:is([data-allow-image-download], a[download]) :is(img, picture, svg image),
+:is(img, picture, svg image)[data-allow-image-download] {
+  -webkit-touch-callout: default;
+  -webkit-user-drag: auto;
+}
