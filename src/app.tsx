@@ -34,6 +34,18 @@ declare module '@tanstack/react-router' {
   interface Register { router: typeof router }
 }
 
+// Deter casual image saving; leave game input and intentional downloads alone.
+function preventImageSave(event: Event) {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const image = target.closest('img, picture, svg image');
+  if (!image || image.closest('[data-allow-image-download], a[download]')) return;
+  event.preventDefault();
+}
+
+document.addEventListener('contextmenu', preventImageSave, true);
+document.addEventListener('dragstart', preventImageSave, true);
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode><RouterProvider router={router} /></React.StrictMode>,
 );
