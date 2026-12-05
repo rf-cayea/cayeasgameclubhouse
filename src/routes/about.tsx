@@ -20,7 +20,8 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { HubNav } from '@/components/HubNav';
 import { ClubhouseLogo } from '@/components/ClubhouseLogo';
 import { SHARED_DECKS } from '@/lib/playing-decks';
-import { ECONOMY_CATALOG, CONVERSION_RATE, puzzleLevelPoints } from '@/lib/economy-protocol';
+import { CONVERSION_RATE, puzzleLevelPoints } from '@/lib/economy-protocol';
+import { useStoreCatalog } from '@/lib/use-store-catalog';
 import { ACHIEVEMENTS } from '@/lib/achievement-catalog';
 import { TOTAL_LEVELS, THEMES } from '@/lib/game';
 import { GEMS_LEVEL_COUNT } from '@/lib/gems-levels';
@@ -41,9 +42,10 @@ const TOPICS = [
   ['leaderboards','Leaderboards'], ['daily-play','Daily play & quests'], ['login-crates','Login crates'], ['crates', 'Reward crates'], ['collectible-cards', 'Collectible cards'],
   ['community', 'Players & friends'], ['help', 'Play, saves & help'], ['source', 'Clubhouse updates & source'], ['credits', 'Credits'],
 ] as const;
-const price = (id: string) => ECONOMY_CATALOG.find(item => item.id === id)!;
 
 function AboutPage() {
+  const catalog = useStoreCatalog();
+  const price = (id: string) => catalog.items?.find(item => item.id === id) ?? {price: '—', cashPrice: '—'};
   const [topic,setTopic]=useState(()=>TOPICS.some(([id])=>`#${id}`===location.hash)?location.hash.slice(1):'start');
   useEffect(()=>{const change=()=>{const id=location.hash.slice(1);if(TOPICS.some(([key])=>key===id))setTopic(id);};window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change);},[]);
   const deck = price(SHARED_DECKS[0]!.id), table = price('spades-table-atlas'), frame = price('profile-image-circle');

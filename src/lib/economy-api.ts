@@ -6,7 +6,7 @@ import type { EconomyCommand, EconomyCommandResult, EconomyView } from './econom
 
 export const ECONOMY_CHANGED = 'clubhouse-economy-changed';
 export class EconomyRequestError extends Error {
-  constructor(message: string, public status: number) { super(message); }
+  constructor(message: string, public status: number, public code?: string) { super(message); }
 }
 export const economyError = (cause: unknown) => cause instanceof Error ? cause.message : 'Your rewards could not load. Please try again.';
 
@@ -24,7 +24,7 @@ async function request<T>(path: string, command?: EconomyCommand, expectedUserId
       ...(command ? { body: JSON.stringify(command) } : {}) }, data.session);
     let result: unknown;
     try { result = await response.json(); } catch { throw new EconomyRequestError('Rewards are unavailable. Please try again.', response.status); }
-    if (!response.ok) throw new EconomyRequestError(result && typeof result === 'object' && 'error' in result ? String(result.error) : 'The reward request could not be completed.', response.status);
+    if (!response.ok) throw new EconomyRequestError(result && typeof result === 'object' && 'error' in result ? String(result.error) : 'The reward request could not be completed.', response.status, result && typeof result === 'object' && 'code' in result && typeof result.code === 'string' ? result.code : undefined);
     return result as T;
   } catch (cause) {
     if (controller.signal.aborted) throw new EconomyRequestError(command?.operation === 'buy_fragments'
@@ -82,7 +82,7 @@ export function useEconomyAction(userId: string | null) {
   account.current = userId;
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   useEffect(() => { mounted.current = true; ++generation.current; pending.current = false; setBusy(false); setError(''); setNotice(''); return () => { mounted.current = false; ++generation.current; }; }, [userId]);
-  async function run(command: EconomyCommand, success: string): Promise<EconomyCommandResult | null> {
+  async function run(command: EconomyCommand, success: string | ((result: EconomyCommandResult) => string), onError?: (cause: unknown) => void): Promise<EconomyCommandResult | null> {
     if (!userId || pending.current) return null;
     const actor = userId, version = generation.current;
     pending.current = true; setBusy(true); setError(''); setNotice('');
@@ -90,8 +90,8 @@ export function useEconomyAction(userId: string | null) {
       const result = await economyRequest<EconomyCommandResult>(command, actor);
       if (!mounted.current || version !== generation.current || account.current !== actor) return null;
       if (result.ok !== true || !result.wallet || !result.receipt) throw new Error('The reward change could not be confirmed. Refresh before trying again.');
-      setNotice(success); notifyEconomy(); return result;
-    } catch (cause) { if (mounted.current && version === generation.current && account.current === actor) setError(economyError(cause)); return null; }
+      setNotice(typeof success === 'function' ? success(result) : success); notifyEconomy(); return result;
+    } catch (cause) { if (mounted.current && version === generation.current && account.current === actor) { setError(economyError(cause)); onError?.(cause); } return null; }
     finally { if (version === generation.current) { pending.current = false; if (mounted.current) setBusy(false); } }
   }
   return { run, busy, error, notice };

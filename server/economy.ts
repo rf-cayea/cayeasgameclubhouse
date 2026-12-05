@@ -892,7 +892,7 @@ export class EconomyStore {
         return{wallet:{...wallet,owned,equipped},statements,result};
       });
     } else if(value.operation==='exchange_fragments'){
-      if(Object.keys(value).length!==4||typeof value.itemId!=='string'||!Number.isSafeInteger(value.count)||Number(value.count)<1||Number(value.count)>10000||typeof value.requestId!=='string'||!UUID.test(value.requestId))throw new RummyError('Choose a valid fragment exchange.');
+      if(Object.keys(value).length!==(value.expectedCash===undefined?4:5)||(value.expectedCash!==undefined&&!safe(value.expectedCash))||typeof value.itemId!=='string'||!Number.isSafeInteger(value.count)||Number(value.count)<1||Number(value.count)>10000||typeof value.requestId!=='string'||!UUID.test(value.requestId))throw new RummyError('Choose a valid fragment exchange.');
       const item=ECONOMY_CATALOG.find(item=>item.id===value.itemId),collection=ACTIVE_REWARD_CRATE_COLLECTIONS.find(kind=>REWARD_CRATE_POOLS[kind].some(piece=>piece.id===value.itemId));
       if(!item||!collection)throw new RummyError('Choose a collectible fragment.');
       const count=Number(value.count),source=`fragment-cash:${value.requestId.toLowerCase()}`;
@@ -901,7 +901,9 @@ export class EconomyStore {
         if(!wallet.owned.includes(item.id))throw new RummyError('Own the item permanently before exchanging spare fragments.',403,'not_owned');
         const fragments=await this.diceFragments(id,collection),available=(await this.redeemableFragments(id,fragments,wallet))[item.id]??0;
         if(available<count)throw new RummyError('Not enough unused fragments. Fragments used to unlock the set stay reserved.',409,'insufficient_fragments');
-        const cash=fragmentCashValue(item)*count,result:EconomyReceipt={type:'fragment_conversion',alreadyApplied:false,itemId:item.id,fragmentItem:item.id,fragmentCount:count,cash,amount:cash,currency:'points'};
+        const cash=fragmentCashValue(item)*count;
+        if(value.expectedCash!==undefined&&value.expectedCash!==cash)throw new RummyError('The fragment exchange value changed. Review the updated value.',409,'fragment_exchange_price_changed');
+        const result:EconomyReceipt={type:'fragment_conversion',alreadyApplied:false,itemId:item.id,fragmentItem:item.id,fragmentCount:count,cash,amount:cash,currency:'points'};
         return{wallet:{...wallet,points:wallet.points+cash},statements:[this.ledger(id,source,'conversion','points',cash,`${item.name} · ${count} spare fragment${count===1?'':'s'} exchanged`,{...result,fragmentDelta:-count},cash)],result};
       });
     } else if(value.operation==='claim_leaderboard_reward'){
@@ -928,12 +930,13 @@ export class EconomyStore {
       if(Object.keys(value).length!==2||typeof value.dayKey!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value.dayKey))throw new RummyError('Choose today’s login crate.');
       receipt=await this.claimLoginCrate(id,value.dayKey);
     } else if(value.operation==='buy_fragments'){
-      const { itemId, count, payment, requestId, game, expectedPrice } = value;
+      const { itemId, count, payment, requestId, game, expectedPrice, expectedCollected } = value;
       const collection = ACTIVE_REWARD_CRATE_COLLECTIONS.find(kind => REWARD_CRATE_POOLS[kind].some(design => design.id === itemId));
       const item = ECONOMY_CATALOG.find(design => design.id === itemId);
       if (!collection || !item || typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > DICE_FRAGMENTS_REQUIRED ||
         (payment !== 'game' && payment !== 'cash') || typeof requestId !== 'string' || !UUID.test(requestId) ||
-        (expectedPrice !== undefined && !safe(expectedPrice))) {
+        (expectedPrice !== undefined && !safe(expectedPrice)) ||
+        (expectedCollected !== undefined && (!safe(expectedCollected) || Number(expectedCollected) >= DICE_FRAGMENTS_REQUIRED))) {
         throw new RummyError('Choose one collectible fragment.');
       }
       if (game !== undefined && (!isSharedDeck(item.id) || (game !== 'rummy' && game !== 'spades'))) {
@@ -946,10 +949,11 @@ export class EconomyStore {
         if (prior) {
           const detail = parse<Partial<EconomyReceipt> & { fragmentItem?: string; fragmentCount?: number }>(prior.detail, {});
           if (detail.type !== 'purchase' || detail.fragmentItem !== item.id || detail.fragmentCount !== count ||
-            detail.currency !== currency || (expectedPrice !== undefined && detail.amount !== expectedPrice)) {
+            detail.currency !== currency || (expectedPrice !== undefined && detail.amount !== expectedPrice) ||
+            (expectedCollected !== undefined && detail.fragmentBefore !== undefined && detail.fragmentBefore !== expectedCollected)) {
             throw new RummyError('This purchase ID belongs to another purchase.', 409, 'request_reused');
           }
-          return { result: { ...detail, type: 'purchase', alreadyApplied: true } };
+          return { result: { ...detail, type: 'purchase', alreadyApplied: true, chargedAmount: 0 } };
         }
         // Old bulk purchase receipts remain retryable, but every new purchase buys one fragment.
         if (count !== 1) throw new RummyError('Fragments are sold one at a time.');
@@ -959,11 +963,12 @@ export class EconomyStore {
           throw new RummyError('You already own this set.', 409, 'already_owned');
         }
         const amount = fragmentPrice(item, payment, before);
-        if (expectedPrice !== undefined && expectedPrice !== amount) {
+        if ((expectedPrice !== undefined && expectedPrice !== amount) ||
+            (expectedCollected !== undefined && expectedCollected !== before)) {
           throw new RummyError('Your fragment progress changed. Review the updated price and try again.', 409, 'fragment_price_changed');
         }
         if (wallet[currency] < amount) throw new RummyError('Not enough points or CH Cash for this fragment.', 409, 'insufficient_points');
-        const result = { type: 'purchase' as const, alreadyApplied: false, itemId: item.id, amount, currency, fragmentItem: item.id, fragmentCount: 1 };
+        const result = { type: 'purchase' as const, alreadyApplied: false, itemId: item.id, amount, currency, fragmentItem: item.id, fragmentCount: 1, fragmentBefore: before, chargedAmount: amount };
         const owned = before + 1 === DICE_FRAGMENTS_REQUIRED ? [...wallet.owned, item.id] : wallet.owned;
         return {
           wallet: { ...wallet, [currency]: wallet[currency] - amount, owned },
@@ -1002,18 +1007,21 @@ export class EconomyStore {
     } else if(value.operation==='purchase') {
       const item=ECONOMY_CATALOG.find(item=>item.id===value.itemId);if(!item)throw new RummyError('This store item is unavailable.');
       if(value.payment!==undefined&&value.payment!=='game'&&value.payment!=='cash')throw new RummyError('Choose game points or CH Cash.');
+      if(value.expectedPrice!==undefined&&!safe(value.expectedPrice))throw new RummyError('Invalid purchase price.');
       const selectable = storePointSources(item);
       if(value.game!==undefined&&!selectable.includes(value.game as PointGame))throw new RummyError('Choose a supported game for this unlock.');
       const currency=value.payment==='cash'?'points':value.game?POINT_FIELDS[value.game as PointGame]:item.currency,price=value.payment==='cash'?item.cashPrice:item.price;
       receipt=await this.transact(id,async({wallet})=>{
-        if(wallet.owned.includes(item.id) || (isSharedTable(item) && ownsCardTable(wallet.owned, item.id)))return {result:{type:'purchase',alreadyApplied:true,itemId:item.id,amount:price,currency} as EconomyReceipt};
+        if(wallet.owned.includes(item.id) || (isSharedTable(item) && ownsCardTable(wallet.owned, item.id)))return {result:{type:'purchase',alreadyApplied:true,itemId:item.id,amount:price,currency,chargedAmount:0} as EconomyReceipt};
         const bundle=collectionBundle(item.id);
-        if(bundle&&bundle.items.every(id=>wallet.owned.includes(id)))return {wallet:{...wallet,owned:[...wallet.owned,item.id]},result:{type:'purchase',alreadyApplied:true,itemId:item.id,amount:price,currency} as EconomyReceipt};
+        if(bundle&&bundle.items.every(id=>wallet.owned.includes(id)))return {wallet:{...wallet,owned:[...wallet.owned,item.id]},result:{type:'purchase',alreadyApplied:true,itemId:item.id,amount:price,currency,chargedAmount:0} as EconomyReceipt};
         const design=RUMMY_DESIGNS.find(design=>design.id===item.id);
         const wins=design?await this.first<{n:number}>('SELECT count(*) AS n FROM reward_outbox WHERE user_id=?',id):null;
-        if(design&&!design.purchaseOnly&&Number(wins?.n??0)>=design.wins)return {wallet:{...wallet,owned:[...wallet.owned,item.id]},result:{type:'purchase',alreadyApplied:true,itemId:item.id,amount:price,currency} as EconomyReceipt};
+        if(design&&!design.purchaseOnly&&Number(wins?.n??0)>=design.wins)return {wallet:{...wallet,owned:[...wallet.owned,item.id]},result:{type:'purchase',alreadyApplied:true,itemId:item.id,amount:price,currency,chargedAmount:0} as EconomyReceipt};
+        if(value.expectedPrice!==undefined&&value.expectedPrice!==price)throw new RummyError('The store price changed. Review the updated price.',409,'store_price_changed');
         if(wallet[currency]<price)throw new RummyError('Not enough points or CH Cash for this item.',409,'insufficient_points');
-        return {wallet:{...wallet,[currency]:wallet[currency]-price,owned:[...new Set([...wallet.owned,item.id,...(bundle?.items??[])])]},statements:[this.ledger(id,`purchase:${item.id}`,'purchase',currency,-price,item.name)],result:{type:'purchase',alreadyApplied:false,itemId:item.id,amount:price,currency} as EconomyReceipt};
+        const result:EconomyReceipt={type:'purchase',alreadyApplied:false,itemId:item.id,amount:price,currency,chargedAmount:price};
+        return {wallet:{...wallet,[currency]:wallet[currency]-price,owned:[...new Set([...wallet.owned,item.id,...(bundle?.items??[])])]},statements:[this.ledger(id,`purchase:${item.id}`,'purchase',currency,-price,item.name,result)],result};
       });
     } else if(value.operation==='equip') {
       const slot=typeof value.slot==='string'?value.slot:'',itemId=typeof value.itemId==='string'?(slot==='spades_table'?canonicalCardTable(value.itemId):value.itemId):'',defaults:Record<string,string>={mancala_board:'mancala-board-classic',mancala_pieces:'mancala-pieces-classic',mahjong_tiles:'mahjong-tiles-classic',cribbage_set:'cribbage-set-classic',billiards_table:'billiards-table-classic',billiards_cue:'billiards-cue-classic',[CARROM_STRIKER_SLOT]:CLASSIC_CARROM_STRIKER.id,[CARROM_BOARD_SLOT]:CLASSIC_CARROM_BOARD.id,[CARROM_PUCK_SLOT]:CLASSIC_CARROM_PUCKS.id,[D6_DICE_SLOT]:CLASSIC_D6_DICE.id,domino_skin:'domino-skin-classic',bg_board:'bg-board-classic',bg_checkers:'bg-checkers-classic',farkle_dice:'farkle-dice-classic',faith3_skin:'faith3-classic',spades_table:'spades-table-classic',spades_deck:'spades-deck-classic'};

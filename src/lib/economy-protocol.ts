@@ -63,20 +63,23 @@ export interface EconomyView {
 export interface EconomyReceipt {
   type: 'conversion' | 'achievement' | 'purchase' | 'equip' | 'check_in' | 'dice_crate' | 'login_crate' | 'daily_reward' | 'leaderboard_reward' | 'fragment_conversion'; alreadyApplied: boolean;
   fragmentCount?: number; fragmentItem?: string;
+  /** Amount newly debited by this request; zero on an ownership replay. */
+  chargedAmount?: number;
+  fragmentBefore?: number;
   leaderboardReward?:{period:LeaderboardPeriod;key:string;rank:number;cash:number}; dailyReward?:DailyRewardReceipt; loginCrate?:LoginCrate; crate?: DiceCrateReward; amount?: number; cash?: number; currency?: Currency; itemId?: string; achievementId?: string;
 }
 export type EconomyCommand =
  | {operation:'claim_retired_poker_dice_fragments';allocations:{itemId:string;count:number}[]}
- | {operation:'exchange_fragments';itemId:string;count:number;requestId:string}
+ | {operation:'exchange_fragments';itemId:string;count:number;requestId:string;expectedCash?:number}
  | {operation:'claim_leaderboard_reward';period:LeaderboardPeriod;periodKey:string}
  | {operation:'claim_daily_game';dayKey:string;game:DailyGame}
  | {operation:'claim_daily_quest'|'refresh_daily_quest';dayKey:string;missionId:MissionId}
  | {operation:'set_daily_quest_preferences';excludedGames:DailyGame[];excludedMissions:MissionId[]}
  | {operation:'claim_login_crate';dayKey:string}
- | {operation:'buy_fragments';itemId:string;count:number;payment:StorePayment;requestId:string;game?:'rummy'|'spades';expectedPrice?:number}
+ | {operation:'buy_fragments';itemId:string;count:number;payment:StorePayment;requestId:string;game?:'rummy'|'spades';expectedPrice?:number;expectedCollected?:number}
   | { operation: 'convert'; game: PointGame; amount: number; requestId: string }
   | { operation: 'claim_achievement'; achievementId: string }
-  | { operation: 'purchase'; itemId: string; payment?: StorePayment; game?: PointGame }
+  | { operation: 'purchase'; itemId: string; payment?: StorePayment; game?: PointGame; expectedPrice?: number }
   | { operation: 'equip'; slot: string; itemId: string }
   | { operation: 'check_in' }
   | { operation: 'open_dice_crate'; crateId: string }

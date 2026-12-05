@@ -1,5 +1,6 @@
 import { updateLegacyCashLabel } from '@/lib/ch-cash';
-import { increasedStorePrice } from '@/lib/economy-protocol';
+import type { EconomyCatalogItem } from '@/lib/economy-protocol';
+import { EconomyRequestError } from '@/lib/economy-api';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { type Wallet, notifyWallet } from '@/lib/clubhouse';
@@ -10,7 +11,10 @@ import { FaithTileArtwork } from './FaithTileArtwork';
 
 const message = (error: unknown) => error && typeof error === 'object' && 'message' in error ? String(error.message) : 'The skin could not be updated. Please retry.';
 export function FaithSkinStore({ userId, wallet, ready, onEquipped }: { userId: string | null; wallet: Wallet | null; ready: boolean; onEquipped?: (ownerId: string, wallet: Wallet) => void }) {
-  const [catalogReady, setCatalogReady] = useState(false), [catalogError, setCatalogError] = useState('');
+  const [prices, setPrices] = useState<EconomyCatalogItem[]>([]), [catalogError, setCatalogError] = useState('');
+  const catalogReady = prices.length > 0;
+  const quoteFor = (id: string) => prices.find(row => row.id === id);
+  const priceFor = (id: string) => quoteFor(id)?.cashPrice ?? Infinity;
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<FaithSkinId | null>(null), [collection, setCollection] = useState(0);
   const [purchased, setPurchased] = useState<string[]>([]);
@@ -20,8 +24,8 @@ export function FaithSkinStore({ userId, wallet, ready, onEquipped }: { userId: 
   const item = FAITH_SKINS.find(value => value.id === confirm);
   async function load() {
     const version = ++catalogRequest.current;
-    setCatalogReady(false); setCatalogError('');
-    try { await loadFaithSkins(); if (active.current && version === catalogRequest.current) setCatalogReady(true); }
+    setPrices([]); setCatalogError('');
+    try { const rows = await loadFaithSkins(); if (active.current && version === catalogRequest.current) setPrices(rows); }
     catch { if (active.current && version === catalogRequest.current) setCatalogError('Skin checkout is temporarily unavailable. You can still preview every design.'); }
   }
   useEffect(() => { active.current = true; void load(); return () => { active.current = false; ++catalogRequest.current; }; }, []);
@@ -32,7 +36,9 @@ export function FaithSkinStore({ userId, wallet, ready, onEquipped }: { userId: 
     const buyer = userId; pending.current = true; setBusy(true); setError('');
     try {
       if (kind === 'buy') {
-        const result = await purchaseFaithSkin(id, buyer);
+        const quote = quoteFor(id); if (!quote) return;
+        const result = await purchaseFaithSkin(id, buyer, quote);
+        onEquipped?.(buyer, result.wallet);
         if (active.current && account.current === buyer) {
           setPurchased(previous => previous.includes(id) ? previous : [...previous, id]);
           setNotice(result.already_owned ? 'You already own this skin. No CH Cash was charged.' : 'Skin collected permanently. Choose Equip to use it in Faith 3.');
@@ -44,7 +50,7 @@ export function FaithSkinStore({ userId, wallet, ready, onEquipped }: { userId: 
       }
       if (active.current && account.current === buyer) setConfirm(null);
       notifyWallet();
-    } catch (cause) { if (active.current && account.current === buyer) setError(updateLegacyCashLabel(message(cause))); notifyWallet(); }
+    } catch (cause) { if (active.current && account.current === buyer) { setError(updateLegacyCashLabel(message(cause))); if (cause instanceof EconomyRequestError && cause.code === 'store_price_changed') { setConfirm(null); void load(); } } notifyWallet(); }
     finally { pending.current = false; if (active.current) setBusy(false); }
   }
   return <section className="faith-skin-store card-hub mt-6" aria-labelledby="faith-skins-title" id="faith-skins">
@@ -54,14 +60,14 @@ export function FaithSkinStore({ userId, wallet, ready, onEquipped }: { userId: 
       const owned = Boolean(wallet?.owned.includes(skin.id) || purchased.includes(skin.id)), equipped = owned && currentSkin === skin.id;
       return <article className="faith-skin-card" key={skin.id} aria-label={skin.name}>
         <div className="faith-skin-samples" aria-label={`${skin.name} preview`}>{[0, 1, 3].map(type => <div key={type}><FaithTileArtwork collection={collection} type={type} skin={skin.id} labelled /></div>)}</div>
-        <p className="faith-skin-preview-note">Design preview</p><h3>{skin.name}</h3><p>{skin.description}</p><strong className="faith-skin-price">{increasedStorePrice(skin.price)} CH Cash</strong><small>Permanent unlock · all ten collections</small>
-        {!ready ? <p role="status">Loading your collection…</p> : !userId ? <Link to="/auth" className="btn-ghost-gold">Sign in to collect</Link> : <button className="btn-gold" disabled={busy || !wallet || equipped || (!owned && (!catalogReady || balance < increasedStorePrice(skin.price)))} onClick={() => owned ? void mutate('equip', skin.id) : setConfirm(skin.id)}>{equipped ? 'Equipped' : owned ? 'Equip skin' : `Buy · ${increasedStorePrice(skin.price)} CH Cash`}</button>}
-        {userId && wallet && !owned && balance < increasedStorePrice(skin.price) && <small>Earn {increasedStorePrice(skin.price) - balance} more CH Cash to collect.</small>}
+        <p className="faith-skin-preview-note">Design preview</p><h3>{skin.name}</h3><p>{skin.description}</p><strong className="faith-skin-price">{catalogReady ? `${priceFor(skin.id)} CH Cash` : 'Checking price…'}</strong><small>Permanent unlock · all ten collections</small>
+        {!ready ? <p role="status">Loading your collection…</p> : !userId ? <Link to="/auth" className="btn-ghost-gold">Sign in to collect</Link> : <button className="btn-gold" disabled={busy || !wallet || equipped || (!owned && (!catalogReady || balance < priceFor(skin.id)))} onClick={() => owned ? void mutate('equip', skin.id) : setConfirm(skin.id)}>{equipped ? 'Equipped' : owned ? 'Equip skin' : catalogReady ? `Buy · ${priceFor(skin.id)} CH Cash` : 'Checking price…'}</button>}
+        {catalogReady && userId && wallet && !owned && balance < priceFor(skin.id) && <small>Earn {priceFor(skin.id) - balance} more CH Cash to collect.</small>}
       </article>;
     })}</div>
     <p className="mt-4 text-sm text-muted-foreground">Convert earned game points to CH Cash in your reward wallet. These skins do not cost real money.</p>
     {catalogError && <p role="status" className="mt-3 text-sm text-muted-foreground">{catalogError} <button className="text-gold underline" onClick={() => void load()}>Retry checkout</button></p>}
     {notice && <p role="status" className="mt-3 text-gold">{notice}</p>}{error && !confirm && <p role="alert" className="mt-3 text-destructive">{error}</p>}
-    {item && <dialog ref={dialog} className="spades-dialog" aria-labelledby="faith-skin-purchase-title" onCancel={event => { if (busy) event.preventDefault(); else setConfirm(null); }}><h2 id="faith-skin-purchase-title" className="font-display text-2xl text-gold">Collect {item.name}?</h2><p className="mt-4">Spend {increasedStorePrice(item.price)} CH Cash for this permanent tile skin.</p><p className="mt-2 text-sm">Balance after purchase: {Math.max(0, balance - increasedStorePrice(item.price))} CH Cash.</p><div className="mt-5 flex gap-3"><button className="btn-gold" disabled={busy || !userId || !wallet || !catalogReady || balance < increasedStorePrice(item.price)} onClick={() => void mutate('buy', item.id)}>{busy ? 'Collecting…' : 'Confirm purchase'}</button><button className="btn-ghost-gold" disabled={busy} onClick={() => setConfirm(null)}>Cancel</button></div>{error && <p role="alert" className="mt-3 text-destructive">{error}</p>}</dialog>}
+    {item && <dialog ref={dialog} className="spades-dialog" aria-labelledby="faith-skin-purchase-title" onCancel={event => { if (busy) event.preventDefault(); else setConfirm(null); }}><h2 id="faith-skin-purchase-title" className="font-display text-2xl text-gold">Collect {item.name}?</h2><p className="mt-4">Spend {priceFor(item.id)} CH Cash for this permanent tile skin.</p><p className="mt-2 text-sm">Balance after purchase: {Math.max(0, balance - priceFor(item.id))} CH Cash.</p><div className="mt-5 flex gap-3"><button className="btn-gold" disabled={busy || !userId || !wallet || !catalogReady || balance < priceFor(item.id)} onClick={() => void mutate('buy', item.id)}>{busy ? 'Collecting…' : 'Confirm purchase'}</button><button className="btn-ghost-gold" disabled={busy} onClick={() => setConfirm(null)}>Cancel</button></div>{error && <p role="alert" className="mt-3 text-destructive">{error}</p>}</dialog>}
   </section>;
 }

@@ -8,6 +8,8 @@ import { economyRequest, notifyEconomy, EconomyRequestError } from '@/lib/econom
 import { DICE_FRAGMENTS_REQUIRED } from '@/lib/dice-crates';
 import { ACTIVE_REWARD_CRATE_COLLECTIONS, REWARD_CRATE_POOLS, REWARD_CRATE_META, type RewardCrateCollection } from '@/lib/reward-crates';
 import { ECONOMY_CATALOG, fragmentPrice, type EconomyCommand, type EconomyCommandResult, type StorePayment } from '@/lib/economy-protocol';
+import { useStoreCatalog } from '@/lib/use-store-catalog';
+import { confirmedWallet } from '@/lib/store';
 import { CrateItemArtwork } from './DiceCrateRewards';
 
 type FragmentOrder = Extract<EconomyCommand, { operation: 'buy_fragments' }>;
@@ -30,6 +32,7 @@ export function FragmentShop() {
 function FragmentMember({ userId }: { userId: string | null }) {
   const PAGE_SIZE=usePageSize(2,6);
   const rewards = useEconomy(userId);
+  const catalog = useStoreCatalog();
   const wallet = rewards.data?.wallet;
   const [kind, setKind] = useState<RewardCrateCollection>('dice');
   const [page, setPage] = useState(0);
@@ -64,18 +67,21 @@ function FragmentMember({ userId }: { userId: string | null }) {
     try {
       const result = await economyRequest<EconomyCommandResult>(order, userId);
       const { receipt } = result;
+      const local = ECONOMY_CATALOG.find(entry => entry.id === order.itemId);
+      const currency = order.payment === 'cash' ? 'points' : order.game === 'spades' ? 'spades_points' : local?.currency;
       if (result.ok !== true || receipt?.type !== 'purchase' || receipt.itemId !== order.itemId ||
-        receipt.amount !== order.expectedPrice || !result.wallet || !result.rewardCrates) {
+        receipt.fragmentItem !== order.itemId || receipt.fragmentCount !== order.count || receipt.currency !== currency ||
+        typeof receipt.alreadyApplied !== 'boolean' || receipt.amount !== order.expectedPrice || !confirmedWallet(result.wallet) || !result.rewardCrates) {
         throw new Error('The fragment purchase could not be confirmed. Retry the same purchase.');
       }
       rewards.apply(userId, result);
       notifyEconomy();
       remember(null);
-      setNotice(result.wallet.owned.includes(order.itemId) ? 'Third fragment collected. Set unlocked.' : 'One fragment collected.');
+      setNotice(receipt.alreadyApplied ? 'Your earlier fragment purchase was confirmed. No additional currency was charged.' : result.wallet.owned.includes(order.itemId) ? 'Third fragment collected. Set unlocked.' : 'One fragment collected.');
     } catch (cause) {
-      if (cause instanceof EconomyRequestError && [400, 403, 404, 409].includes(cause.status)) {
+      if (cause instanceof EconomyRequestError && ['fragment_price_changed', 'already_owned', 'insufficient_points'].includes(cause.code ?? '')) {
         remember(null);
-        void rewards.refresh();
+        void rewards.refresh(); void catalog.refresh();
       }
       setError(cause instanceof Error ? cause.message : 'The fragment purchase could not be confirmed. Retry the same purchase.');
     } finally {
@@ -103,6 +109,7 @@ function FragmentMember({ userId }: { userId: string | null }) {
       </select></label>}
     </div>
     {userId && !wallet && !rewards.error && <p role="status">Loading your fragment collection and balance…</p>}
+    {!catalog.items && <p role="status">{catalog.error || 'Checking store prices…'} {catalog.error && <button onClick={() => void catalog.refresh()}>Retry prices</button>}</p>}
     {rewards.error && <p role="alert">{rewards.error} <button onClick={() => void rewards.refresh()}>Retry loading your balance</button></p>}
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
@@ -114,26 +121,28 @@ function FragmentMember({ userId }: { userId: string | null }) {
       <button disabled={busy || page + 1 === pages} onClick={() => setPage(page + 1)}>Next sets</button>
     </div>
     <div className="dice-fragment-grid">{items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(design => {
-      const item = ECONOMY_CATALOG.find(entry => entry.id === design.id);
+      const local = ECONOMY_CATALOG.find(entry => entry.id === design.id);
+      const verified = catalog.items?.find(entry => entry.id === design.id && entry.currency === local?.currency && entry.slot === local?.slot);
+      const item = verified ?? local;
       if (!item) return null;
       const collected = Math.min(DICE_FRAGMENTS_REQUIRED, fragments[item.id] ?? 0);
       const owned = Boolean(wallet?.owned.includes(item.id) || collected === DICE_FRAGMENTS_REQUIRED);
       const price = owned ? 0 : fragmentPrice(item, payment, collected);
       const currency = payment === 'cash' ? 'points' : kind === 'cards' && cardGame === 'spades' ? 'spades_points' : item.currency;
-      const affordable = Boolean(wallet && wallet[currency] >= price);
+      const affordable = Boolean(verified && wallet && wallet[currency] >= price);
       const label = payment === 'cash' ? 'CH Cash' : 'points';
       return <article key={item.id} aria-label={`${design.name} fragments`}>
         <CrateItemArtwork kind={kind} id={item.id}/>
         <h4>{design.name}</h4>
         {owned&&<FragmentExchange itemId={item.id} userId={userId} available={rewards.data?.rewardCrates?.[kind]?.redeemableFragments?.[item.id]??0}/>}
         <span>{owned ? 'Owned permanently' : `${collected}/${DICE_FRAGMENTS_REQUIRED} fragments`}</span>
-        {!owned && <p>{price} {label} per fragment</p>}
+        {!owned && <p>{verified ? `${price} ${label} per fragment` : 'Price unavailable'}</p>}
         {!owned && (userId
           ? <><button disabled={busy || Boolean(pending) || !affordable} onClick={() => void buy({
-            operation: 'buy_fragments', itemId: item.id, count: 1, payment, expectedPrice: price, requestId: crypto.randomUUID(),
+            operation: 'buy_fragments', itemId: item.id, count: 1, payment, expectedPrice: price, expectedCollected: collected, requestId: crypto.randomUUID(),
             ...(kind === 'cards' && payment === 'game' ? { game: cardGame } : {}),
-          })}>Buy 1 fragment · {price} {label}</button>
-          {wallet && !affordable && <p>Not enough {label}.</p>}</>
+          })}>{verified ? `Buy 1 fragment · ${price} ${label}` : 'Checking price…'}</button>
+          {verified && wallet && !affordable && <p>Not enough {label}.</p>}</>
           : <Link to="/auth">Sign in to collect</Link>)}
       </article>;
     })}</div>

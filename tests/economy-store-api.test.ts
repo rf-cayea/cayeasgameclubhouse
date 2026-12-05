@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ request: vi.fn(), fetch: vi.fn() }));
 vi.mock('@/lib/economy-api', () => ({ economyRequest: mocks.request }));
 import { JOKER_MODE, loadEconomyCatalog, loadJokerMode, purchaseJokerMode, purchaseSpadesPartnerships, purchaseStoreItem, equipStoreItem } from '../src/lib/store';
-import { ECONOMY_CATALOG } from '../src/lib/economy-protocol';
+import { ECONOMY_CATALOG, POINT_FIELDS } from '../src/lib/economy-protocol';
+const completeWallet = (overrides: Record<string, unknown>) => ({ ...Object.fromEntries(Object.values(POINT_FIELDS).map(field => [field, 0])), points: 0, lifetime_points: 0, owned: [], equipped: {}, pending_perks: {}, ...overrides });
 beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal('fetch', mocks.fetch); });
 const catalog = (items: unknown[]) => mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ items }) });
 describe('shared earned-points storefront', () => {
@@ -21,10 +22,10 @@ describe('shared earned-points storefront', () => {
   });
   it('uses canonical item prices and the initiating actor, and rejects a different currency or item', async () => {
     const itemId = JOKER_MODE.id;
-    const data = { ok: true, receipt: { type: 'purchase', itemId, currency: 'rummy_points', amount: 625, alreadyApplied: false }, wallet: { rummy_points: 30, owned: [itemId] } };
+    const data = { ok: true, receipt: { type: 'purchase', itemId, currency: 'rummy_points', amount: 625, alreadyApplied: false }, wallet: completeWallet({ rummy_points: 30, owned: [itemId] }) };
     mocks.request.mockResolvedValue(data);
     expect(await purchaseJokerMode('original-member')).toEqual({ item_id: itemId, owned: true, already_owned: false, balance: 30, currency: 'rummy_points', price: 625, wallet: data.wallet });
-    expect(mocks.request).toHaveBeenCalledWith({ operation: 'purchase', itemId, payment: 'game' }, 'original-member');
+    expect(mocks.request).toHaveBeenCalledWith({ operation: 'purchase', itemId, payment: 'game', expectedPrice: 625 }, 'original-member');
     mocks.request.mockResolvedValue({ ...data, receipt: { ...data.receipt, currency: 'points' } });
     await expect(purchaseJokerMode('original-member')).rejects.toThrow('could not be confirmed');
     await expect(purchaseSpadesPartnerships('original-member')).rejects.toThrow('could not be confirmed');
@@ -41,7 +42,7 @@ describe('shared earned-points storefront', () => {
   });
   it('uses the selected balance for shared tables and accepts ownership under their legacy alias', async () => {
     const itemId = 'spades-table-nocturne';
-    const wallet = { rummy_points: 875, spades_points: 1000, owned: ['rummy-table-nocturne'] };
+    const wallet = completeWallet({ rummy_points: 875, spades_points: 1000, owned: ['rummy-table-nocturne'] });
     mocks.request.mockResolvedValue({
       ok: true,
       receipt: { type: 'purchase', itemId, currency: 'rummy_points', amount: 157, alreadyApplied: true },
@@ -50,16 +51,21 @@ describe('shared earned-points storefront', () => {
     await expect(purchaseStoreItem(itemId, 'member-a', 'game', 'rummy')).resolves.toMatchObject({
       already_owned: true, price: 157, currency: 'rummy_points', wallet,
     });
-    expect(mocks.request).toHaveBeenCalledWith({ operation: 'purchase', itemId, payment: 'game', game: 'rummy' }, 'member-a');
+    expect(mocks.request).toHaveBeenCalledWith({ operation: 'purchase', itemId, payment: 'game', game: 'rummy', expectedPrice: 157 }, 'member-a');
   });
 
   it('verifies shared-deck checkout against the chosen points source and the new price', async () => {
     const itemId = 'card-deck-four-color';
-    const data = { ok: true, receipt: { type: 'purchase', itemId, currency: 'spades_points', amount: 704, alreadyApplied: false }, wallet: { spades_points: 437, owned: [itemId] } };
+    const data = { ok: true, receipt: { type: 'purchase', itemId, currency: 'spades_points', amount: 704, alreadyApplied: false }, wallet: completeWallet({ spades_points: 437, owned: [itemId] }) };
     mocks.request.mockResolvedValue(data);
     expect(await purchaseStoreItem(itemId, 'member-a', 'game', 'spades')).toMatchObject({ price: 704, currency: 'spades_points' });
-    expect(mocks.request).toHaveBeenCalledWith({ operation: 'purchase', itemId, payment: 'game', game: 'spades' }, 'member-a');
+    expect(mocks.request).toHaveBeenCalledWith({ operation: 'purchase', itemId, payment: 'game', game: 'spades', expectedPrice: 704 }, 'member-a');
+    // Older deployments may have already committed another amount; do not misreport an owned purchase as failed.
     mocks.request.mockResolvedValue({ ...data, receipt: { ...data.receipt, amount: 300 } });
+    await expect(purchaseStoreItem(itemId, 'member-a', 'game', 'spades')).resolves.toMatchObject({ price: 300 });
+    mocks.request.mockResolvedValue({ ...data, receipt: { ...data.receipt, chargedAmount: 300 } });
+    await expect(purchaseStoreItem(itemId, 'member-a', 'game', 'spades')).rejects.toThrow('could not be confirmed');
+    mocks.request.mockResolvedValue({ ...data, wallet: { owned: [itemId], spades_points: 437 } });
     await expect(purchaseStoreItem(itemId, 'member-a', 'game', 'spades')).rejects.toThrow('could not be confirmed');
     await expect(purchaseStoreItem(itemId, 'member-a', 'game', 'faith-3')).rejects.toThrow('Rummy+ or Spades');
   });

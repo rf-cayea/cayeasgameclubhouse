@@ -1,6 +1,6 @@
 # Shared playing-card collection
 
-All twelve collectible decks cost 450 Rummy+ or Spades points, or 347 Clubhouse Cash. Eight new designs join the four existing artist decks: Everyday Standard, Realms of Legend, Stellar Dominion, Sultan’s Court, Four-Suit Regalia, Chinese Imperial Courts, Pharaoh’s Court and Merfolk Kingdoms. Each uses 52 French-suited cards and two joker faces. Spades still deals exactly 52 cards; Rummy+ only includes jokers when its independently unlocked Joker Mode is selected. Included starter decks remain free for everyone.
+Collectible decks currently cost 704 compatible game points or 543 CH Cash, as returned by `/api/economy/catalog`. The server catalog is authoritative. Pay using Rummy+, Spades, Crazy 8s, Hearts, Canasta, Cribbage, Solitaire or Go Fish points, or CH Cash. Each deck uses 52 French-suited cards and two joker faces. Spades still deals exactly 52 cards; Rummy+ only includes jokers when its independently unlocked Joker Mode is selected. Included starter decks remain free for everyone.
 
 `src/lib/playing-decks.ts` owns the catalog, compatible deck family, canonical card IDs and purchase aliases. Future games using this family should resolve the same `card-deck-*` entitlement rather than add game-specific products. Deck choices remain independent for each game. A host’s Spades selection is shared visually with the other seats without granting them ownership.
 
